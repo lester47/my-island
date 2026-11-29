@@ -3,8 +3,8 @@
 // - 閃身步：雙腳輪流往外踢、身體左右滑、手臂擺動，跳 4 秒
 // - 寵物：小狗、小兔、小雞，走在主人旁邊，走路時一跳一跳
 import * as THREE from 'three';
-import { TAU } from './kit.js?v=20261128a';
-import { H } from './world.js?v=20261128a';
+import { TAU } from './kit.js?v=20261129a';
+import { H } from './world.js?v=20261129a';
 
 const m = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, flatShading: true, ...o });
 const part = (g, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
@@ -106,6 +106,11 @@ export const DANCES = {
   t: { icon: '🌀', name: '轉圈圈', tip: '張開雙手轉兩圈' },
   j: { icon: '⭐', name: '開合跳', tip: '跳起來手腳張開' },
   c: { icon: '🐔', name: '小雞舞', tip: '手肘拍拍像翅膀、蹲低搖屁股' },
+  // 以下是願望「希望新增更多角色動作」加的（舊版網頁看不懂，會跳閃身步）
+  a: { icon: '🫡', name: '敬禮', tip: '站好、右手舉到額頭' },
+  b: { icon: '🙇', name: '鞠躬', tip: '彎腰說謝謝' },
+  h: { icon: '🐰', name: '兔子跳', tip: '縮起腳一直跳跳跳' },
+  d: { icon: '🧘', name: '坐下休息', tip: '坐在地上、手放膝蓋' },
 };
 export const danceKind = (key) => { const m = /^([a-z]):/.exec(String(key || '')); return m && DANCES[m[1]] ? m[1] : 's'; };
 export function poseDance(P, k, kind = 's') {
@@ -136,6 +141,27 @@ export function poseDance(P, k, kind = 's') {
     const s = Math.sin(k * 14), sway = Math.sin(k * 5);
     A0.set(-.3, 0, -.9 - s * .45); A1.set(-.3, 0, .9 + s * .45); L0.set(-.5, 0, -.15); L1.set(-.5, 0, .15);
     return { slide: sway * .08, bounce: -.08 + Math.abs(s) * .02, twist: sway * .3 };
+  }
+  // 回傳的 tilt：身體往前彎（鞠躬用），players.js 會轉回來
+  if (kind === 'a') {   // 🫡 敬禮：立正，右手舉到額頭，最後半秒放下
+    const up = k < DANCE_SEC - .5 ? Math.min(1, k * 3) : Math.max(0, (DANCE_SEC - k) * 2);
+    L0.set(0, 0, 0); L1.set(0, 0, 0); A0.set(-up * 2.4, 0, up * .8); A1.set(0, 0, 0);
+    return { slide: 0, bounce: 0, twist: 0 };
+  }
+  if (kind === 'b') {   // 🙇 鞠躬：慢慢彎腰、停一下、再站直
+    const e = Math.min(1, k / DANCE_SEC), bow = Math.sin(Math.min(1, e * 1.25) * Math.PI) * .75;
+    L0.set(0, 0, 0); L1.set(0, 0, 0); A0.set(-bow * .3, 0, -.05); A1.set(-bow * .3, 0, .05);
+    return { slide: 0, bounce: 0, twist: 0, tilt: bow };
+  }
+  if (kind === 'h') {   // 🐰 兔子跳：縮腳跳起來，雙手放在頭上當耳朵
+    const s = Math.abs(Math.sin(k * 6));
+    L0.set(-.3 - s * .6, 0, 0); L1.set(-.3 - s * .6, 0, 0); A0.set(Math.PI * .95, 0, .15); A1.set(Math.PI * .95, 0, -.15);
+    return { slide: 0, bounce: s * .32, twist: 0 };
+  }
+  if (kind === 'd') {   // 🧘 坐下休息：坐在地上，腳往前伸，手放膝蓋，輕輕晃
+    const sw = Math.sin(k * 2) * .06;
+    L0.set(-Math.PI / 2 + .1, 0, 0); L1.set(-Math.PI / 2 + .1, 0, 0); A0.set(-.9, 0, 0); A1.set(-.9, 0, 0);
+    return { slide: 0, bounce: -.2, twist: sw };
   }
   // 🕺 閃身步：兩拍一組，右腳往外踢＋身體往左滑，再換邊
   const w = k * 9, s = Math.sin(w), c = Math.cos(w * .5);
