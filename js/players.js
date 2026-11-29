@@ -1,10 +1,10 @@
 // 登入者：自己的人物＋頭上名牌；之後接上連線服務時，其他人也用同一套顯示（upsert / remove）
 import * as THREE from 'three';
-import { rng } from './kit.js?v=20261128a';
-import { makePerson } from './life.js?v=20261128a';
-import { ROLES, HATS } from './roles.js?v=20261128a';
-import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261128a';
-import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261128a';
+import { rng } from './kit.js?v=20261129a';
+import { makePerson } from './life.js?v=20261129a';
+import { ROLES, HATS } from './roles.js?v=20261129a';
+import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261129a';
+import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261129a';
 const SPAWN = { x: 0, z: 7.4, yaw: Math.PI };
 
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -13,7 +13,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 // 登入者上衣胸前的小鯉魚 Logo（和網站左上角同一張圖）
 let LOGO_MAT = null;
 function withLogo(P) {
-  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261128a'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261129a'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.17, .17), LOGO_MAT);
   m.position.set(0, .76, .232); m.rotation.x = -.1;          // 上衣是上窄下寬的圓柱，貼片稍微往後仰才貼合
   P.g.add(m); P.logo = m; return P;
@@ -176,6 +176,8 @@ export function createPlayers(W, H) {
       if (p.ride && p.ride.B.g.parent !== p.P.g) { const c = p.ride.color; p.ride = null; setRide(p.id, c); }
       if (p.acc && p.acc.parent !== p.P.g) { const k = p.acc.userData.kind; p.acc = null; setLook(p.id, { acc: k, pet: p.pet ? p.pet.kind : null }); }
       const danceK = p.danceT0 != null ? (performance.now() - p.danceT0) / 1000 : 99;
+      // 跳完舞（閃身步、開合跳、小雞舞會把腳往外張）先把腳的左右歪斜歸零；走路、游泳、騎車只轉前後，不歸零腳會一直歪歪的
+      for (const l of p.P.legs) { l.rotation.y = 0; l.rotation.z = 0; }
       if (cs) {
         // 🎢 坐好、腳往前伸；往下衝的時候雙手舉高
         for (const l of p.P.legs) l.rotation.x = -Math.PI / 2 + .25;
@@ -191,10 +193,12 @@ export function createPlayers(W, H) {
         // 💃 跳舞：照舞的種類擺動作（閃身步、揮手舞、機器人舞、轉圈圈、開合跳、小雞舞）
         const d = poseDance(p.P, danceK, p.danceKind), sc = p.P.g.scale.x;
         p.P.g.position.x += Math.cos(p.yaw) * d.slide * sc; p.P.g.position.z -= Math.sin(p.yaw) * d.slide * sc; p.P.g.position.y += d.bounce; p.P.g.rotation.y += d.twist;
+        if (d.tilt) { p.P.g.rotation.order = 'YXZ'; p.P.g.rotation.x = d.tilt; p.tilted = true; }   // 🙇 鞠躬：身體往前彎
       } else if (swim && W.swimPose(p.P, p.pos, p.yaw, t + p.phase, p.moving > 0)) {
         // 🏊 游泳：往前趴著划水；不動就踩水。蹲（潛水）時整個人沉下去
         p.swam = true; if (gy != null && p.pos.y < gy - .15) p.P.g.position.y -= .55;
       } else pose(p.P, t + p.phase, p.moving > 0 && !sit, sit, duckSit && W.duck.pedaling());
+      if (p.tilted && !(danceK < DANCE_SEC && !sit && !(p.moving > 0))) { p.tilted = false; p.P.g.rotation.x = 0; p.P.g.rotation.order = 'XYZ'; }   // 鞠躬完站直
       if (p.swam && !swim) { p.swam = false; p.P.g.rotation.x = 0; p.P.g.rotation.order = 'XYZ'; p.P.g.rotation.y = p.yaw; }
       if (p.acc) for (const c of p.acc.children) if (c.userData.cape) c.rotation.x = .12 + (p.moving > 0 || p.ride ? .5 + Math.sin(t * 9) * .12 : Math.sin(t * 1.5) * .04);
       // 🐾 寵物：主人看得到、在陸地上時跟著走；主人在船上、熱氣球上就先回家（藏起來）
