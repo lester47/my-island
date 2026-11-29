@@ -1,5 +1,6 @@
 // 🪙 線上鯉魚幣錢包（Firebase）
-// 規則：每天固定發起始幣，當天結束歸零（隔天重新發）；打工每天最多賺 dailyJob（0＝不限）；錢包最多 cap。
+// 規則：每天固定發起始幣，當天結束歸零（隔天重新發）；cfg.carry 打開時改成「錢會累積、起始幣只發第一次」；
+//       每天最多賺 gainCap；打工每天最多賺 dailyJob（0＝不限）；錢包最多 cap。
 // 跟現場的實體鯉魚幣無關，也不能用真錢買。
 // 資料：market/wallets/{uid}（自己的錢包）、market/grants/{uid}（老師加發／扣回）、market/frozen/{uid}（凍結）、
 //       market/adminEmails/{email}（老師名冊：用 email 登入的老師，. 換成 ,）、market/inbox/{uid}（收到的請客券）、market/refunds/{uid}（被退回的請客券）、
@@ -18,13 +19,19 @@ export function createWallet({ cfg, onChange, toast }) {
   const today = () => new Date(now()).toLocaleDateString('sv-SE', { timeZone: DAY_TZ });
   // 台灣日期的「第幾天」（伺服器規則用同一個算法檢查：不能自己把日期往後調來重領起始幣）
   const dayNo = () => Math.floor((now() + 8 * 3600e3) / 86400e3);
-  const GAIN_CAP = cfg.gainCap ?? 500;   // 每天「賺來的」最多幾枚（打工、獎勵、收到的請客）：跟伺服器規則一致
+  const GAIN_CAP = cfg.gainCap ?? 500;   // 每天「賺來的」最多幾枚（打工、獎勵、收到的請客）：不能超過伺服器規則（規則是 500，網站設 300 比較嚴，沒問題）
   const RF_CAP = cfg.refundCap ?? 60;     // 每天最多退款幾枚（擼貓過號、放棄排隊、請客券被退回…）：跟伺服器規則一致
-  const fresh = (old) => ({
-    day: today(), dn: dayNo(), bal: cfg.start, earned: 0, gain: 0, rf: 0, plays: {}, jobAt: {}, treats: 0, inT: cfg.start, outT: 0,
-    log: [{ t: now(), k: 'start', a: cfg.start, n: '今天的起始幣' }],
-    bonusEver: (old && old.bonusEver) || {}, applied: (old && old.applied) || {},
-  });
+  // 換日（cfg.carry 打開時）：錢會累積到隔天，起始幣只在第一次開錢包時發；錢包最多 cap
+  //   ⚠️ 要先把 Firebase 的錢包規則改成「換日時 bal＝前一天的 bal（不超過 cap）」才能打開 carry，不然換日存檔會被伺服器擋下
+  const fresh = (old) => {
+    const carry = !!cfg.carry && old && typeof old.bal === 'number';
+    const b = carry ? Math.max(0, Math.min(cfg.cap, Math.round(old.bal))) : cfg.start;
+    return {
+      day: today(), dn: dayNo(), bal: b, earned: 0, gain: 0, rf: 0, plays: {}, jobAt: {}, treats: 0, inT: b, outT: 0,
+      log: [carry ? { t: now(), k: 'carry', a: b, n: '昨天存下來的' } : { t: now(), k: 'start', a: cfg.start, n: cfg.carry ? '第一次的起始幣' : '今天的起始幣' }],
+      bonusEver: (old && old.bonusEver) || {}, applied: (old && old.applied) || {},
+    };
+  };
   // Firebase 不會存空的清單（{}、[]），讀回來會少欄位：補回預設值，避免付錢時出錯
   const fix = (w) => {
     if (!w) return w;

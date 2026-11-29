@@ -2,9 +2,10 @@
 // 從服務台島東南邊拉一條木棧道到海上的圓形平台，平台上立一座彩色摩天輪，8 個車廂一直保持水平。
 // 轉的角度用「網路時間」算（所有裝置看到的摩天輪都轉到同一個位置）。
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
+// 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261129c';
-import { H } from './world.js?v=20261129c';
+import { TAU, batchStatic } from './kit.js?v=20261129d';
+import { H } from './world.js?v=20261129d';
 
 export const FERRIS_PERIOD = 80;               // 轉一圈幾秒
 const PAD_R = 3.4, WK_W = 1.8;                 // 平台半徑、木棧道寬
@@ -59,9 +60,21 @@ export function createFerris(W, opts = {}) {
     rod(base, steelD, new THREE.Vector3(sx * 1.4, 2.2, -1.6), new THREE.Vector3(sx * 1.4, 2.2, 1.6), .06);
   }
   rod(base, steelD, new THREE.Vector3(-.85, HUB, 0), new THREE.Vector3(.85, HUB, 0), .18);
-  // 售票小亭：平台入口旁
-  box(base, m('#ff6f61'), .9, 1.1, .9, -PAD_R + 1, .55, -PAD_R + 1.3);
-  box(base, m('#ffffff'), 1.1, .12, 1.1, -PAD_R + 1, 1.16, -PAD_R + 1.3);
+  // 🎯 射氣球攤：平台入口旁（願望「槍械道具」老師改成射氣球）——櫃台、紅白條紋遮雨棚、後面一排彩色氣球
+  const booth = new THREE.Group(); booth.position.set(-PAD_R + 1.15, 0, -PAD_R + 1.15); booth.rotation.y = Math.PI * .75; base.add(booth);   // 面向平台中間偏棧道
+  box(booth, m('#2f7fd1'), 1.5, .85, .5, 0, .43, .35);                                  // 櫃台
+  box(booth, m('#ffffff'), 1.6, .08, .6, 0, .89, .35);
+  for (const x of [-.72, .72]) box(booth, woodD, .08, 2, .08, x, 1, -.3);
+  for (let k = 0; k < 6; k++) box(booth, k % 2 ? m('#ffffff') : m('#e8473f'), .27, .06, .9, -.68 + k * .27, 2.02, 0);
+  box(booth, m('#f6e7c8'), 1.5, 1.3, .06, 0, 1.15, -.32);                                 // 後牆
+  const bcol = ['#ff4d6d', '#ffd23a', '#3fa7ff', '#5ed37a', '#ff8a3d', '#7a6cff'];
+  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), m(bcol[i])); b.scale.y = 1.2; b.position.set(-.55 + (i % 3) * .55, 1.05 + Math.floor(i / 3) * .42, -.22); booth.add(b); }
+  const gunM = m('#ffcc33'); box(booth, gunM, .32, .1, .08, -.35, .97, .45); box(booth, gunM, .08, .16, .08, -.45, .9, .45);   // 櫃台上的水槍
+  const sign = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 96; const x = c.getContext('2d'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const paint = () => { x.fillStyle = '#e8473f'; x.beginPath(); x.roundRect(4, 4, 312, 88, 20); x.fill(); x.fillStyle = '#fff'; x.font = "900 42px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🎯 射氣球', 160, 52); t.needsUpdate = true; };
+    paint(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); s.scale.set(1.5, .45, 1); s.position.set(0, 2.5, 0); booth.add(s); return s; })();
+  const boothHit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.6, 1.2), new THREE.MeshBasicMaterial({ visible: false })); boothHit.position.y = 1.2; booth.add(boothHit);
 
   // ------------------------------------------------ 會轉的輪子（在平台本地的 yz 平面；繞本地 x 軸轉）
   const wheel = new THREE.Group(); wheel.position.copy(hub); base.add(wheel);
@@ -111,8 +124,9 @@ export function createFerris(W, opts = {}) {
   const _v = new THREE.Vector3();
   function cabWorld(k, eye = 0) { base.updateMatrixWorld(true); return base.localToWorld(cabLocal(k, rot, _v).add(new THREE.Vector3(0, -HANG - .5 + eye, 0))).clone(); }
   const pick = [wheel, ...cabs, base];
+  const boothPick = [boothHit, sign];   // 點射氣球攤（比摩天輪優先）
   return {
-    pad, dir, side, base, wheel, cabs, pick, period: FERRIS_PERIOD, update, lowestCab, cabWorld,
+    pad, dir, side, base, wheel, cabs, pick, boothPick, period: FERRIS_PERIOD, update, lowestCab, cabWorld,
     // 第幾秒到最低點（給面板顯示「下一個車廂」）
     status: () => ({ deg: Math.round(((-rot * 180 / Math.PI) % 360 + 360) % 360), period: FERRIS_PERIOD }),
     anchor: () => pad.clone().setY(H + HUB),

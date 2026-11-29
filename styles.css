@@ -1004,3 +1004,14 @@ html[data-theme="deep"] .ws-yay { color: #9fdc9a; }
 /* 🎡 坐摩天輪時的「下摩天輪」按鈕 */
 .fer-exit { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; font-size: 1.05rem; padding: 10px 22px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .fer-exit[hidden] { display: none; }
+
+/* 🎯 射氣球小遊戲（摩天輪平台旁的攤子） */
+.shoot { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #8fd3ff; }
+.shoot[hidden] { display: none; }
+.shoot-bar { color: #222; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size: 1.05rem; }
+.shoot-bar b { flex: 1; }
+.shoot-cv { flex: 1; width: 100%; min-height: 0; touch-action: none; cursor: crosshair; display: block; }
+.shoot-msg { color: #222; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); background: #fff; border-radius: 20px; padding: 20px 22px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.shoot-msg[hidden] { display: none; }
+.shoot-msg h2 { margin: 0 0 8px; }
+.shoot-msg p { margin: 6px 0; line-height: 1.6; }
