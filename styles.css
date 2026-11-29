@@ -1015,3 +1015,7 @@ html[data-theme="deep"] .ws-yay { color: #9fdc9a; }
 .shoot-msg[hidden] { display: none; }
 .shoot-msg h2 { margin: 0 0 8px; }
 .shoot-msg p { margin: 6px 0; line-height: 1.6; }
+
+/* 🎫 摩天輪掛號中的小提示（點了取消）：跟雲霄飛車掛號同一種票券樣式，排在它上面 */
+.ticket.fer { bottom: 186px; background: #fde4ef; color: #7a1646; border-color: #ff6fa5; }
+.ticket.fer[hidden] { display: none; }

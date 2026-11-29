@@ -4,10 +4,12 @@
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
 // 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261129d';
-import { H } from './world.js?v=20261129d';
+import { TAU, batchStatic } from './kit.js?v=20261129e';
+import { H } from './world.js?v=20261129e';
 
-export const FERRIS_PERIOD = 80;               // 轉一圈幾秒
+// 像真的摩天輪：每轉 1/8 圈就停下來，讓最下面（貼著平台）的那個車廂上下客，再轉到下一個車廂
+const DWELL = 5, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開）、轉幾秒
+export const FERRIS_PERIOD = STEP * 8;         // 轉一圈幾秒（96 秒；坐一圈＝從地面回到地面）
 const PAD_R = 3.4, WK_W = 1.8;                 // 平台半徑、木棧道寬
 const WR = 5.2, HUB = 6.8, CABS = 8;           // 輪子半徑、輪軸高度（從平台算）、車廂數
 const HANG = .95;                              // 車廂掛在輪子邊緣下面多少
@@ -106,12 +108,21 @@ export function createFerris(W, opts = {}) {
   }
   // 車廂位置：輪子轉 rot 角度後，第 k 個車廂掛點（本地）
   const cabLocal = (k, rot, out = new THREE.Vector3()) => { const t = k / CABS * TAU + rot; return out.set(0, HUB + Math.sin(t) * WR, Math.cos(t) * WR); };
-  const rotAt = (sec) => -((sec % FERRIS_PERIOD) / FERRIS_PERIOD) * TAU;   // 往前轉（靠島的那邊往上）
+  // 時程（用網路時間算，大家看到的一樣）：第 n 步＝先停 DWELL 秒（第 n%8 個車廂在地面），再轉 MOVE 秒到下一個
+  const ease = (k) => k * k * (3 - 2 * k);
+  const stepAt = (sec) => { const n = Math.floor(sec / STEP), w = sec - n * STEP; return { n, w, p: n + (w < DWELL ? 0 : ease((w - DWELL) / MOVE)) }; };
+  const rotAt = (sec) => -Math.PI / 2 - (stepAt(sec).p % CABS) / CABS * TAU;   // 往前轉（靠島的那邊往上）；p 是整數時第 p%8 個車廂剛好在最下面
   if (opts.low) base.traverse((o) => { if (o.isMesh) o.castShadow = false; });
 
-  let rot = rotAt(now() / 1000), glowN = -1;
+  // 上車口的燈號：綠燈＝車廂停在地面可以上下，紅燈＝在轉
+  const lampM = new THREE.MeshStandardMaterial({ color: '#4caf50', emissive: '#2e9e3a', emissiveIntensity: 1.2 });
+  { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.3, 6), woodD); post.position.set(-1.4, .65, 1.1); base.add(post);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8), lampM); lamp.position.set(-1.4, 1.38, 1.1); base.add(lamp); }
+  let rot = rotAt(now() / 1000), glowN = -1, st = stepAt(now() / 1000);
   function update(dt, n) {
+    st = stepAt(now() / 1000);
     rot = rotAt(now() / 1000);
+    const c = st.w < DWELL ? '#4caf50' : '#e8473f'; if (lampM.userData.c !== c) { lampM.userData.c = c; lampM.color.set(c); lampM.emissive.set(c); }
     wheel.rotation.x = rot;
     for (let k = 0; k < CABS; k++) cabLocal(k, rot, cabs[k].position);
     const gi = n || 0;
@@ -127,8 +138,8 @@ export function createFerris(W, opts = {}) {
   const boothPick = [boothHit, sign];   // 點射氣球攤（比摩天輪優先）
   return {
     pad, dir, side, base, wheel, cabs, pick, boothPick, period: FERRIS_PERIOD, update, lowestCab, cabWorld,
-    // 第幾秒到最低點（給面板顯示「下一個車廂」）
-    status: () => ({ deg: Math.round(((-rot * 180 / Math.PI) % 360 + 360) % 360), period: FERRIS_PERIOD }),
+    // dwell：車廂停在地面（門開著）；bottom：在地面的是第幾個車廂；left：還能上車幾秒；next：下一個車廂幾秒後到地面；n：第幾步
+    status: () => ({ dwell: st.w < DWELL, bottom: ((st.n % CABS) + CABS) % CABS, left: Math.max(0, DWELL - st.w), next: st.w < DWELL ? 0 : STEP - st.w, n: st.n, cabs: CABS, period: FERRIS_PERIOD }),
     anchor: () => pad.clone().setY(H + HUB),
     avoid: [pad, pad.clone().addScaledVector(side, 2), pad.clone().addScaledVector(side, -2), pad.clone().addScaledVector(dir, 2), pad.clone().addScaledVector(dir, -2)],
   };
