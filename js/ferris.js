@@ -3,8 +3,8 @@
 // 轉的角度用「網路時間」算（所有裝置看到的摩天輪都轉到同一個位置）。
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261129b';
-import { H } from './world.js?v=20261129b';
+import { TAU, batchStatic } from './kit.js?v=20261129c';
+import { H } from './world.js?v=20261129c';
 
 export const FERRIS_PERIOD = 80;               // 轉一圈幾秒
 const PAD_R = 3.4, WK_W = 1.8;                 // 平台半徑、木棧道寬

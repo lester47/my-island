@@ -209,7 +209,7 @@ export function createWish(ctx) {
     const cards = Object.entries(myCards).map(([id, c]) => ({ id, ...c })).sort((a, b) => (b.t || 0) - (a.t || 0));
     const list = Object.entries(myWishes()).map(([id, w]) => ({ id, ...w })).filter((w) => w.title).sort((a, b) => (b.t || 0) - (a.t || 0));
     const cnt = { good: 0, silver: 0, gold: 0 }; for (const c of cards) if (cnt[c.k] != null) cnt[c.k]++;
-    const item = (w) => `<li class="ws-item ${w.st === 'done' ? 'is-done' : ''}"><div class="ws-top">${kindIcon(w)} <b>${esc(w.title)}</b></div><div class="ws-meta">${stChip(w.st)}${cardChip(w.card)}</div>${w.reply ? `<p class="ws-reply">🧑‍🏫 ${esc(w.reply)}</p>` : ''}</li>`;
+    const item = (w) => `<li class="ws-item ${w.st === 'done' ? 'is-done' : ''}"><div class="ws-top">${kindIcon(w)} <b>${esc(w.title)}</b></div><div class="ws-meta">${stChip(w.st)}${cardChip(w.card)}</div>${w.body ? `<p class="ws-body">${esc(w.body)}</p>` : ''}${w.reply ? `<p class="ws-reply">🧑‍🏫 ${esc(w.reply)}</p>` : ''}</li>`;   // 說明也列出來，願望才完整
     return `<h3 class="wl-h">🎴 我的卡片</h3>
       <div class="ws-cards">${Object.entries(CARDS).map(([k, K]) => `<div class="ws-cbox c-${k}"><span>${K.icon}</span><b>${cnt[k]}</b><small>${K.name}</small></div>`).join('')}</div>
       ${cards.length ? `<ul class="wl-log">${cards.map((c) => `<li>${cardChip(c.k)} ${esc(c.title || '')}</li>`).join('')}</ul>` : '<p class="foot">還沒有卡片。許願被老師採用就會拿到！</p>'}
