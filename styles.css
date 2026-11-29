@@ -1000,3 +1000,7 @@ html[data-theme="deep"] .ws-yay { color: #9fdc9a; }
 @keyframes wsMic { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .ws-mic.on { animation: none; } }
 .ws-mic-tip { margin-top: -4px; }
+
+/* 🎡 坐摩天輪時的「下摩天輪」按鈕 */
+.fer-exit { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; font-size: 1.05rem; padding: 10px 22px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.fer-exit[hidden] { display: none; }
