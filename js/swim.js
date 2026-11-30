@@ -2,7 +2,7 @@
 // 從島頂走木階梯下沙灘，走進水裡就自動變成游泳（W.ground 在水裡回傳「腳的高度」，越往外越深）
 // 浮球繩圍起來，游不出去；晚上救生員下班，暫停開放（在水裡的人會被送回沙灘）
 import * as THREE from 'three';
-import { H, shapeR, LAYOUT } from './world.js?v=20261130e';
+import { H, shapeR, LAYOUT } from './world.js?v=20261130f';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

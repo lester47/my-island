@@ -1,10 +1,10 @@
 // 登入者：自己的人物＋頭上名牌；之後接上連線服務時，其他人也用同一套顯示（upsert / remove）
 import * as THREE from 'three';
-import { rng } from './kit.js?v=20261130e';
-import { makePerson } from './life.js?v=20261130e';
-import { ROLES, HATS } from './roles.js?v=20261130e';
-import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261130e';
-import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261130e';
+import { rng } from './kit.js?v=20261130f';
+import { makePerson } from './life.js?v=20261130f';
+import { ROLES, HATS } from './roles.js?v=20261130f';
+import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261130f';
+import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261130f';
 const SPAWN = { x: 0, z: 7.4, yaw: Math.PI };
 
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -13,7 +13,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 // 登入者上衣胸前的小鯉魚 Logo（和網站左上角同一張圖）
 let LOGO_MAT = null;
 function withLogo(P) {
-  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261130e'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261130f'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.17, .17), LOGO_MAT);
   m.position.set(0, .76, .232); m.rotation.x = -.1;          // 上衣是上窄下寬的圓柱，貼片稍微往後仰才貼合
   P.g.add(m); P.logo = m; return P;
@@ -168,7 +168,7 @@ export function createPlayers(W, H) {
       const gy = cs ? null : W.ground(p.pos.x, p.pos.z);
       const swim = !sit && !cs && !p.ride && !!(W.swimAt && W.swimAt(p.pos.x, p.pos.z));   // 🏊 在海水浴場的深水區
       const crouch = !swim && !sit && gy != null && p.pos.y < gy - .15;
-      p.P.g.position.copy(p.pos); if (crouch) p.P.g.position.y = gy; if (sit) p.P.g.position.y -= SIT_DROP; p.P.g.rotation.y = duckSit ? W.duck.yaw() : p.yaw;   // 坐在鴨子船上：面向船頭
+      p.P.g.position.copy(p.pos); if (crouch) p.P.g.position.y = gy; if (sit) p.P.g.position.y -= SIT_DROP; p.P.g.rotation.y = duckSit ? W.duck.yaw() : sit && !cs && W.carpFront && onBoat(p.pos) && W.carpFront(p.pos) ? W.carpYaw() : p.yaw;   // 坐在鴨子船上、鯉魚號第一排：面向船頭
       if (cs) { p.P.g.position.copy(cs.pos); p.P.g.quaternion.copy(cs.q); p.inCoaster = true; }          // 跟著車廂一起上下、轉彎
       else if (p.inCoaster) { p.inCoaster = false; p.P.g.rotation.set(0, p.yaw, 0); }
       if (p.baseS == null) p.baseS = p.P.g.scale.y;
