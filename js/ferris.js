@@ -4,8 +4,8 @@
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
 // 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261130d';
-import { H } from './world.js?v=20261130d';
+import { TAU, batchStatic } from './kit.js?v=20261130e';
+import { H } from './world.js?v=20261130e';
 
 // 像真的摩天輪：每轉 1/8 圈就停下來，讓最下面（貼著平台）的那個車廂上下客，再轉到下一個車廂
 const DWELL = 7, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開，走進去來得及）、轉幾秒
@@ -207,6 +207,7 @@ export function createFerris(W, opts = {}) {
     exitSpot: () => { base.updateMatrixWorld(true); const p = base.localToWorld(new THREE.Vector3(-1.5, 0, 0)); return { pos: p.setY(H), yaw: Math.atan2(-dir.x, -dir.z) }; },
     // 把射氣球攤搬到 spot = { x, z, face }（櫃台 +z 朝 face 的方向），回傳攤子的位置
     placeBooth(spot) { if (!spot) return null; scene.attach(booth); booth.position.set(spot.x, H, spot.z); booth.rotation.set(0, spot.face || 0, 0); booth.updateMatrixWorld(true); return booth.position.clone(); },
+    boothPos: () => { const v = new THREE.Vector3(); booth.getWorldPosition(v); return v; },
     // dwell：車廂停在地面（門開著）；bottom：在地面的是第幾個車廂；left：還能上車幾秒；next：下一個車廂幾秒後到地面；n：第幾步
     status: () => ({ dwell: st.w < DWELL, bottom: ((st.n % CABS) + CABS) % CABS, left: Math.max(0, DWELL - st.w), next: st.w < DWELL ? 0 : STEP - st.w, n: st.n, cabs: CABS, period: FERRIS_PERIOD }),
     anchor: () => pad.clone().setY(H + HUB),
