@@ -4,8 +4,8 @@
 // 2. 遙控無人機：從服務台島旁海上的無人機停機坪起飛（木棧道走過去），用方向鍵／螢幕按鈕自己飛，可以空拍照相，電池 2 分鐘
 // 3. 送貨無人機：平常有幾台載著包裹在島之間飛；打工「無人機快遞」＝自己開無人機把包裹送到指定的島
 import * as THREE from 'three';
-import { TAU, rng } from './kit.js?v=20261130c';
-import { H } from './world.js?v=20261130c';
+import { TAU, rng } from './kit.js?v=20261130d';
+import { H } from './world.js?v=20261130d';
 
 const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
@@ -91,8 +91,8 @@ export function createDrones(W, opts = {}) {
     padG.add(edgeL);
     // 木棧道：從島邊（踩在島上 1 公尺）到圓坪
     const wk = new THREE.Group(); wk.position.copy(a); wk.rotation.y = Math.atan2(dir.x, dir.z); scene.add(wk);
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, len), wood); plank.position.set(0, -.1, len / 2); plank.receiveShadow = true; plank.castShadow = true; wk.add(plank);
-    for (let k = 0; k < Math.floor(len / .5); k++) { const o = new THREE.Mesh(new THREE.BoxGeometry(WK_W + .02, .02, .05), woodD); o.position.set(0, .005, k * .5 + .25); wk.add(o); }
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, len), wood); plank.position.set(0, -.112, len / 2); plank.receiveShadow = true; plank.castShadow = true; wk.add(plank);   // 木板面比平台／島面低 1.2 公分：重疊的地方藏在下面，不會兩個面搶著畫而閃爍
+    for (let k = 0; k < Math.floor(len / .5); k++) { const z = k * .5 + .25; if (z < 1.2 || z > len - .25 - .05) continue; const o = new THREE.Mesh(new THREE.BoxGeometry(WK_W + .02, .02, .05), woodD); o.position.set(0, -.008, z); wk.add(o); }   // 木板的縫：只畫在島和平台中間
     for (let k = 1; k < len / 1.6; k++) for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(.08, .09, 3, 6), woodD); o.position.set(sx * (WK_W / 2 - .08), -1.5, k * 1.6); wk.add(o); }
     for (const sx of [-1, 1]) {
       const r = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, len - 1.1), rail); r.position.set(sx * (WK_W / 2 - .04), .6, (len - 1.1) / 2 + 1.1); wk.add(r);

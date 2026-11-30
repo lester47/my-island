@@ -2,8 +2,8 @@
 // 停靠時從籃子前面的門走進去，時間到就升空，繞五座島飛一圈再降落回起降場。
 // 時程用「網路時間」排班（所有裝置看到的熱氣球都在同一個位置），一起搭的人會在同一個籃子裡。
 import * as THREE from 'three';
-import { TAU, clamp, batchStatic } from './kit.js?v=20261130c';
-import { H } from './world.js?v=20261130c';
+import { TAU, clamp, batchStatic } from './kit.js?v=20261130d';
+import { H } from './world.js?v=20261130d';
 
 export const BALLOON_CAP = 4;                    // 籃子最多 4 位登入者
 const DOCK = 30, ASC = 10, DESC = 12, ALT = 13, SPEED = 3.2;   // 停靠秒數、升空、降落、飛行高度、巡航速度
@@ -97,8 +97,8 @@ export function createBalloon(W, opts) {
     }
     // 木棧道：從島邊（踩在島上 1 公尺）到圓坪
     const L = pier.len, wk = new THREE.Group(); wk.position.copy(pier.a); wk.rotation.y = Math.atan2(dir.x, dir.z); scene.add(wk);
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, L), wood); plank.position.set(0, -.1, L / 2); plank.receiveShadow = true; plank.castShadow = true; wk.add(plank);
-    for (let k = 0; k < Math.floor(L / .5); k++) box(wk, woodD, WK_W + .02, .02, .05, 0, .005, k * .5 + .25);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, L), wood); plank.position.set(0, -.112, L / 2); plank.receiveShadow = true; plank.castShadow = true; wk.add(plank);   // 木板面比平台／島面低 1.2 公分：重疊的地方藏在下面，不會兩個面搶著畫而閃爍
+    for (let k = 0; k < Math.floor(L / .5); k++) { const z = k * .5 + .25; if (z < 1.2 || z > L - .25 - .05) continue; box(wk, woodD, WK_W + .02, .02, .05, 0, -.008, z); }   // 木板的縫：只畫在島和平台中間
     for (let k = 1; k < L / 1.6; k++) for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, 3, 6), woodD); c.position.set(sx * (WK_W / 2 - .1), -1.5, k * 1.6); wk.add(c); }
     for (const sx of [-1, 1]) { box(wk, rail, .06, .06, L - 1.2, sx * (WK_W / 2 - .05), .7, (L - 1.2) / 2 + 1.2); for (let z = 1.2; z <= L + .01; z += .9) box(wk, rail, .05, .7, .05, sx * (WK_W / 2 - .05), .35, z); }
     batchStatic(wk, []);
