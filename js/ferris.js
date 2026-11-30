@@ -4,15 +4,15 @@
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
 // 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261130a';
-import { H } from './world.js?v=20261130a';
+import { TAU, batchStatic } from './kit.js?v=20261130b';
+import { H } from './world.js?v=20261130b';
 
 // 像真的摩天輪：每轉 1/8 圈就停下來，讓最下面（貼著平台）的那個車廂上下客，再轉到下一個車廂
-const DWELL = 5, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開）、轉幾秒
-export const FERRIS_PERIOD = STEP * 8;         // 轉一圈幾秒（96 秒；坐一圈＝從地面回到地面）
+const DWELL = 7, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開，走進去來得及）、轉幾秒
+export const FERRIS_PERIOD = STEP * 8;         // 轉一圈幾秒（112 秒；坐一圈＝從地面回到地面）
 const PAD_R = 3.4, WK_W = 1.8;                 // 平台半徑、木棧道寬
 const WR = 5.2, HUB = 6.8, CABS = 8;           // 輪子半徑、輪軸高度（從平台算）、車廂數
-const HANG = .95;                              // 車廂掛在輪子邊緣下面多少
+const FL = -(HUB - 5.2);                       // 車廂地板在掛點下面多少：停在最下面時地板剛好和平台一樣高，可以直接走進去
 // 🐟 鯉魚車廂的配色：[身體, 斑點]（紅、橘、金、白底紅斑、粉紅、黃金、紅白、黑白紅三色）
 const KOI = [['#ff5a3c', '#ffffff'], ['#ff9a3d', '#ffffff'], ['#ffd23a', '#ff8a3d'], ['#fffaf2', '#ff4d3a'], ['#ff8fb3', '#ffffff'], ['#ffc83d', '#ffffff'], ['#ff4d6d', '#fffaf2'], ['#fffaf2', '#2b2b33']];
 const RIMX = 1.25;                             // 兩片輪框的距離（一半）：鯉魚車廂夾在中間轉，不會撞到輪框
@@ -98,31 +98,46 @@ export function createFerris(W, opts = {}) {
   wheel.add(bulbs);
 
   // ------------------------------------------------ 🐟 鯉魚車廂：掛在輪子邊緣，永遠保持水平（不跟著輪子轉）
-  // 圓滾滾的鯉魚身體（上面開口，乘客坐在背上看風景），頭朝服務台島（本地 -x）：大眼睛、腮紅、嘟嘟嘴、鬍鬚，後面有尾巴、旁邊有小鰭
-  const cabs = [], Y0 = -HANG - .2;                                       // 身體中心的高度（車廂本地）
+  // 圓滾滾的錦鯉：下半身是鯉魚（頭朝 +z、尾巴朝 -z），上半部是透明的玻璃圓頂（看得到外面）；
+  // 朝服務台島那一側（本地 -x）有一扇門，停在地面時打開，乘客從平台直接走進去，裡面有長椅
+  const cabs = [], doors = [], YE = FL + .35;                                // YE：身體「腰線」的高度（車廂本地）
+  const GAP = .5;                                                             // 門口的開口（左右各 0.5 弧度）
   const sph = (p, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; p.add(o); return o; };
-  const white = m('#ffffff', { roughness: .4 }), black = m('#1d1a22', { roughness: .3 }), pink = m('#ff9eb5'), lip = m('#ff6f8e'), belly = m('#fff4e6');
+  const shell = (p, mat, top, sy) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 10, GAP, TAU - GAP * 2, top ? 0 : Math.PI / 2, Math.PI / 2), mat); o.position.y = YE; o.scale.set(.72, sy, 1.05); p.add(o); return o; };
+  const white = m('#ffffff', { roughness: .4 }), black = m('#1d1a22', { roughness: .3 }), pink = m('#ff9eb5'), lip = m('#ff6f8e'), wood2 = m('#c98a4a');
+  const glass = new THREE.MeshStandardMaterial({ color: '#cfefff', transparent: true, opacity: .26, roughness: .08, metalness: .1, side: THREE.DoubleSide, depthWrite: false });
+  const DX = -Math.cos(GAP) * .72, DZ = Math.sin(GAP) * 1.05;                 // 門框的位置（開口的兩邊）
   for (let k = 0; k < CABS; k++) {
-    const c = new THREE.Group(), [bc, sc] = KOI[k], body = m(bc), spot = m(sc), fin = m(sc === '#ffffff' || sc === '#fffaf2' ? '#ffb38a' : sc, { side: THREE.DoubleSide });
-    sph(c, body, 0, Y0, 0, .95, .5, .62);                                    // 身體
-    sph(c, belly, -.05, Y0 - .17, 0, .82, .32, .55);                         // 白肚子
-    sph(c, body, -.72, Y0 + .02, 0, .36, .38, .44);                          // 圓圓的頭
-    for (const sz of [-1, 1]) {
-      sph(c, white, -.92, Y0 + .14, sz * .25, .1, .13, .11);                 // 大眼睛
-      sph(c, black, -1.0, Y0 + .13, sz * .25, .045, .08, .07);
-      sph(c, white, -1.035, Y0 + .17, sz * .23, .015, .025, .022);           // 眼睛裡的亮點
-      sph(c, pink, -.9, Y0 - .06, sz * .36, .03, .06, .08);                  // 腮紅
-      rod(c, fin, new THREE.Vector3(-1.04, Y0 - .1, sz * .07), new THREE.Vector3(-1.08, Y0 - .3, sz * .2), .018);   // 鬍鬚
-      const pf = sph(c, fin, -.25, Y0 - .22, sz * .62, .22, .04, .14, 0, 0, sz * .5); pf.rotation.x = sz * .5;      // 胸鰭
+    const c = new THREE.Group(), [bc, sc] = KOI[k], body = m(bc, { side: THREE.DoubleSide }), spot = m(sc), fin = m(sc === '#ffffff' || sc === '#fffaf2' ? '#ffb38a' : sc, { side: THREE.DoubleSide });
+    shell(c, body, false, .45);                                               // 鯉魚身體（下半部，門口留開口）
+    shell(c, glass, true, 1.05);                                              // 透明玻璃圓頂（上半部）
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 5, 28, TAU - GAP * 2), m('#ffffff')); belt.scale.set(.73, 1.06, 1); belt.rotation.set(Math.PI / 2, 0, Math.PI + GAP); belt.position.y = YE; c.add(belt);   // 腰線的白邊
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 20), wood2); floor.scale.set(.66, .98, 1); floor.rotation.x = -Math.PI / 2; floor.position.y = FL + .02; c.add(floor);
+    box(c, wood2, .9, .08, .3, .1, FL + .4, -.62); box(c, wood2, .9, .4, .06, .1, FL + .6, -.78);   // 後面的長椅
+    // 臉（+z 是頭）：大眼睛、亮點、腮紅、嘟嘟嘴、鬍鬚
+    for (const sx of [-1, 1]) {
+      sph(c, white, sx * .3, YE + .16, .93, .14, .16, .08);
+      sph(c, black, sx * .3, YE + .15, .99, .075, .1, .04);
+      sph(c, white, sx * .27, YE + .2, 1.02, .025, .03, .015);
+      sph(c, pink, sx * .46, YE - .04, .8, .08, .05, .03, 0, sx * .6, 0);
+      rod(c, fin, new THREE.Vector3(sx * .08, YE - .12, 1.04), new THREE.Vector3(sx * .26, YE - .32, 1.1), .018);
+      const pf = sph(c, fin, sx * .74, YE - .14, .2, .04, .12, .22, 0, 0, sx * .5); pf.rotation.y = sx * .3;   // 胸鰭
     }
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(.065, .028, 6, 12), lip); mouth.rotation.y = Math.PI / 2; mouth.position.set(-1.07, Y0 - .06, 0); c.add(mouth);
-    for (const [x, z, r] of [[.35, .5, .17], [-.15, -.52, .14], [.55, -.42, .12], [.05, .56, .1]]) sph(c, spot, x, Y0 + .12, z * 1.02, r, r * .7, .03, 0, Math.atan2(z, x) * 0, 0);   // 錦鯉斑點（貼在身體側面）
-    sph(c, fin, .55, Y0 + .48, 0, .26, .14, .03, 0, 0, -.35);                // 背鰭（在乘客後面）
-    sph(c, fin, 1.0, Y0 + .16, 0, .2, .26, .035, 0, 0, -.7);                 // 尾巴（上下兩片，像扇子）
-    sph(c, fin, 1.0, Y0 - .16, 0, .2, .26, .035, 0, 0, .7);
-    // 吊架：從掛點往下，分兩支扶手接到身體兩側（不擋到前面的風景）
-    rod(c, steelD, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -.15, 0), .045);
-    for (const sz of [-1, 1]) rod(c, steelD, new THREE.Vector3(0, -.15, 0), new THREE.Vector3(0, Y0 + .42, sz * .55), .035);
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(.07, .03, 6, 12), lip); mouth.position.set(0, YE - .06, 1.06); c.add(mouth);
+    for (const [x, z, r] of [[.6, -.3, .16], [-.62, -.5, .12], [.55, .45, .1], [-.68, .0, .08]]) sph(c, spot, x, YE - .12, z, .03, r * .7, r, 0, 0, 0);   // 錦鯉斑點
+    sph(c, fin, 0, YE + 1.05, -.2, .03, .16, .34, -.2);                       // 背鰭（在玻璃圓頂上）
+    sph(c, fin, 0, YE + .18, -1.2, .035, .26, .2, .7);                        // 尾巴（上下兩片，像扇子）
+    sph(c, fin, 0, YE - .18, -1.2, .035, .26, .2, -.7);
+    // 門：鉸鏈在開口的 -z 那一邊，往外（-x）打開；下半部是鯉魚的顏色，上半部是玻璃
+    const door = new THREE.Group(); door.position.set(DX, 0, -DZ); c.add(door);
+    box(door, body, .04, YE - FL + .02, DZ * 2, 0, (FL + YE) / 2, DZ);
+    const dg = new THREE.Mesh(new THREE.BoxGeometry(.03, .78, DZ * 2 - .04), glass); dg.position.set(0, YE + .4, DZ); door.add(dg);
+    box(door, m('#ffffff'), .05, .05, DZ * 2, 0, YE + .8, DZ);
+    box(door, m('#ffd23a'), .06, .14, .05, -.03, YE + .1, DZ * 2 - .1);      // 門把
+    doors.push(door);
+    // 吊架：從掛點往下，分兩支接到玻璃圓頂上面
+    rod(c, steelD, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -.12, 0), .045);
+    for (const sz of [-1, 1]) rod(c, steelD, new THREE.Vector3(0, -.12, 0), new THREE.Vector3(0, YE + .98, sz * .35), .035);
     base.add(c); cabs.push(c);
   }
   // 車廂位置：輪子轉 rot 角度後，第 k 個車廂掛點（本地）
@@ -136,19 +151,19 @@ export function createFerris(W, opts = {}) {
 
   // 上車口的燈號：綠燈＝車廂停在地面可以上下，紅燈＝在轉
   const lampM = new THREE.MeshStandardMaterial({ color: '#4caf50', emissive: '#2e9e3a', emissiveIntensity: 1.2 });
-  { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.3, 6), woodD); post.position.set(-1.4, .65, 1.1); base.add(post);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8), lampM); lamp.position.set(-1.4, 1.38, 1.1); base.add(lamp); }
+  { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.3, 6), woodD); post.position.set(-1.6, .65, 1.25); base.add(post);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8), lampM); lamp.position.set(-1.6, 1.38, 1.25); base.add(lamp); }
   // 🧑‍✈️ 地面服務人員：站在上車口旁邊，車廂停到地面時揮手請乘客上車；頭上的牌子寫「請上車」或「請稍候」
   let staff = null;
   if (opts.makePerson) {
     const r = (() => { let i = 0; const v = [.1, .3, .5, .2, .7, .4, .6, .1, .3]; return () => v[i++ % v.length]; })();
     const P = opts.makePerson(r, false, { shirt: '#ff6fa5', hat: false });
     if (P.hit) P.g.remove(P.hit);
-    P.g.position.set(-1.0, 0, -1.05); P.g.rotation.y = Math.PI * .2; base.add(P.g);           // 面向上車口（車廂停的位置）
+    P.g.position.set(-1.35, 0, -1.15); P.g.rotation.y = Math.PI * .25; base.add(P.g);           // 面向上車口（車廂停的位置）
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(.27, .29, .14, 12), m('#ffffff')); cap.position.y = .22; P.head.add(cap);   // 白色制服帽
     const brim = new THREE.Mesh(new THREE.BoxGeometry(.3, .03, .2), m('#ff6fa5')); brim.position.set(0, .16, .25); P.head.add(brim);
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 80; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-    const say = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx })); say.scale.set(1.15, .36, 1); say.position.set(-1.0, 2.05, -1.05); base.add(say);
+    const say = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx })); say.scale.set(1.15, .36, 1); say.position.set(-1.35, 2.05, -1.15); base.add(say);
     let shown = '';
     const paint = (open) => { const t = open ? '🟢 請上車' : '🔴 請稍候'; if (t === shown) return; shown = t; const x = cv.getContext('2d'); x.clearRect(0, 0, 256, 80); x.fillStyle = open ? '#2e9e3a' : '#c23a1c'; x.beginPath(); x.roundRect(4, 4, 248, 72, 18); x.fill(); x.fillStyle = '#fff'; x.font = "900 38px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 128, 42); tx.needsUpdate = true; };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const o = shown; shown = ''; paint(o === '🟢 請上車'); });
@@ -166,19 +181,30 @@ export function createFerris(W, opts = {}) {
     }
     wheel.rotation.x = rot;
     for (let k = 0; k < CABS; k++) cabLocal(k, rot, cabs[k].position);   // 車廂固定掛在輪子上，跟輪子一起轉（彼此距離不變），本身保持水平
+    // 🚪 門：停在地面的那個車廂，停下來 0.5 秒後打開，要開動前 1 秒關上
+    const bot = ((st.n % CABS) + CABS) % CABS, h = Math.min(1, (dt || 0) * 4);
+    for (let k = 0; k < CABS; k++) { const want = k === bot && doorOpen() ? -1.55 : 0; const d = doors[k]; d.rotation.y += (want - d.rotation.y) * (dt ? h : 1); }
     const gi = n || 0;
     if (Math.abs(gi - glowN) > .01) { glowN = gi; bulbM.emissiveIntensity = .1 + gi * 2.4; rimM.emissiveIntensity = gi * .5; }
   }
+  function doorOpen() { return st.w > .5 && st.w < DWELL - 1; }
   update(0, 0);
   // 現在最低（快到平台）的車廂：搭乘就坐這一個
   function lowestCab() { let best = 0, by = 1e9; for (let k = 0; k < CABS; k++) { const y = cabLocal(k, rot).y; if (y < by) { by = y; best = k; } } return best; }
   // 車廂地板（世界座標）上方 eye 公尺：鏡頭的位置
   const _v = new THREE.Vector3();
-  function cabWorld(k, eye = 0) { base.updateMatrixWorld(true); return base.localToWorld(cabLocal(k, rot, _v).add(new THREE.Vector3(0, -HANG - .5 + eye, 0))).clone(); }
+  function cabWorld(k, eye = 0) { base.updateMatrixWorld(true); return base.localToWorld(cabLocal(k, rot, _v).add(new THREE.Vector3(0, FL + eye, 0))).clone(); }
+  // 漫遊用：世界座標的點在不在「停在地面的車廂」裡、是不是站在門口
+  const _l = new THREE.Vector3();
+  function rel(p) { base.updateMatrixWorld(true); _l.set(p.x, p.y ?? H, p.z); base.worldToLocal(_l); const c = cabLocal(((st.n % CABS) + CABS) % CABS, rot); return { x: _l.x - c.x, y: _l.y - (c.y + FL), z: _l.z - c.z }; }
+  function inCab(p) { const q = rel(p); return Math.abs(q.y) < 1 && (q.x / .62) ** 2 + (q.z / .95) ** 2 < 1; }
+  function atDoor(p) { const q = rel(p); return q.x < -.35 && Math.abs(q.z) < DZ - .08; }
   const pick = [wheel, ...cabs, base];
   const boothPick = [boothHit, sign];   // 點射氣球攤（比摩天輪優先）
   return {
-    pad, dir, side, base, wheel, cabs, pick, boothPick, period: FERRIS_PERIOD, update, lowestCab, cabWorld,
+    pad, dir, side, base, wheel, cabs, pick, boothPick, period: FERRIS_PERIOD, update, lowestCab, cabWorld, inCab, atDoor, doorOpen,
+    // 下車的地方：門口外面 1.2 公尺，面向服務台島
+    exitSpot: () => { base.updateMatrixWorld(true); const p = base.localToWorld(new THREE.Vector3(-1.5, 0, 0)); return { pos: p.setY(H), yaw: Math.atan2(-dir.x, -dir.z) }; },
     // 把射氣球攤搬到 spot = { x, z, face }（櫃台 +z 朝 face 的方向），回傳攤子的位置
     placeBooth(spot) { if (!spot) return null; scene.attach(booth); booth.position.set(spot.x, H, spot.z); booth.rotation.set(0, spot.face || 0, 0); booth.updateMatrixWorld(true); return booth.position.clone(); },
     // dwell：車廂停在地面（門開著）；bottom：在地面的是第幾個車廂；left：還能上車幾秒；next：下一個車廂幾秒後到地面；n：第幾步
