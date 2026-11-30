@@ -1,7 +1,7 @@
 // 園遊會氣氛：氣球、拱門、彩旗、燈籠、踩高蹺、小丑、舞獅、吉祥物、熱氣球、風箏、煙火……
 // 所有東西都放在橋上、天空、海面，或島上步道外側的空地（避開攤子），不擋步道
 import * as THREE from 'three';
-import { batchStatic } from './kit.js?v=20261129e';
+import { batchStatic } from './kit.js?v=20261130a';
 
 const TAU = Math.PI * 2;
 const M = {};
@@ -24,7 +24,7 @@ function markBalloon(mesh, group, color) {
 // 一顆氣球（橢圓球＋小結）
 // 鯉魚 Logo 貼片（旗子用）
 const LOGO_GEO = new THREE.PlaneGeometry(1, 1); let LOGO_M = null;
-function logoMat() { if (!LOGO_M) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261129e'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_M = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); } return LOGO_M; }
+function logoMat() { if (!LOGO_M) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261130a'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_M = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); } return LOGO_M; }
 function balloon(parent, c, x, y, z, s = 1) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
   const b = add(g, G.sph, mat(c, { roughness: .35, metalness: .05 }), 0, 0, 0, .34 * s, .42 * s, .34 * s);
@@ -154,18 +154,20 @@ export function createFestival(W, content, H, opts = {}) {
   }
   kinds.add('熱氣球');
 
-  // ⑧ 風箏：和服務台的三尾鯉魚旗吹同一陣風——都飄向同一邊（鯉魚旗的方向），線拉回中央島
+  // ⑧ 風箏：和服務台的三尾鯉魚旗吹同一陣風——都飄向同一邊（鯉魚旗的方向），線拉回手作體驗一島（craft）的東側
+  //   （原本從中央島放，下風處剛好是摩天輪，會纏在一起；改到手作一島，下風處是空曠的海面，避開摩天輪、雲霄飛車、熱氣球航線）
   // 鯉魚旗在世界座標的方向：rotation.y = -0.9 ± 0.25 擺動，旗尾指向 (cos θ, -sin θ)
   const windAt = (t, i) => { const th = -.9 + Math.sin(t * .9 + i) * .25 * .7; return new THREE.Vector3(Math.cos(th), 0, -Math.sin(th)); };
   for (let i = 0; i < 3; i++) {
     const g = new THREE.Group(); root.add(g);
     const k = add(g, G.box, ['#ff4d6d', '#3fa7ff', '#ffd23a'][i], 0, 0, 0, 1.0, 1.0, .03, 0, 0, Math.PI / 4);
     const tail = []; for (let j = 0; j < 5; j++) tail.push(add(g, G.tri, BAL[(j + i) % 6], 0, -.8 - j * .3, 0, .14, .2, .02, Math.PI));
-    // 放風箏的地方：中央島上三個點，排成一列（垂直於風向），風箏一起往下風處飄
+    // 放風箏的地方：手作體驗一島東側三個點，排成一列（垂直於風向），風箏一起往下風處飄
     const side = new THREE.Vector3(-.78, 0, .62);   // 和風向垂直
-    const anchor = new THREE.Vector3(1.5, H + .5, 1.0).addScaledVector(side, (i - 1) * 2.6);
+    const KI = islands.craft ? islands.craft.pos : new THREE.Vector3(12, 0, -22);
+    const anchor = new THREE.Vector3(KI.x + 2.6, H + .5, KI.z + 2.2).addScaledVector(side, (i - 1) * 2.2);
     const str = new THREE.Mesh(G.cyl, mat('#f0f0f0')); root.add(str);
-    const dist = 16 + i * 4, height = 11 + i * 2.5;
+    const dist = 11 + i * 3, height = 9 + i * 1.6;                 // 比熱氣球航線低、比雲霄飛車高，也不會飛到運動島的雲霄飛車車站
     anim.push((t) => {
       const w = windAt(t, i);
       g.position.copy(anchor).addScaledVector(w, dist).addScaledVector(side, Math.sin(t * .6 + i) * .8); g.position.y = height + Math.sin(t * .9 + i * 2) * .7;
@@ -178,8 +180,8 @@ export function createFestival(W, content, H, opts = {}) {
 
   // ⑨ 大黃色小鴨：改成可以搭乘的鴨子船（js/duckboat.js），停在益智島南側的棧道
 
-  // ⑩ 小風車玩具：插在島上空地，會轉
-  for (const id of IDS) for (let k = 0; k < (low ? 1 : 3); k++) {
+  // ⑩ 小風車玩具：插在島上空地，會轉（服務台島不放：空地讓給 🎯 射氣球攤）
+  for (const id of IDS) for (let k = 0; k < (id === 'center' ? 0 : low ? 1 : 3); k++) {
     const s = freeSpot(id, .35, .3); if (!s) continue;
     const g = new THREE.Group(); g.position.set(s.x, H, s.z); g.rotation.y = s.face; root.add(g);
     add(g, G.cyl, '#ffffff', 0, .4, 0, .03, .8, .03);
@@ -189,8 +191,9 @@ export function createFestival(W, content, H, opts = {}) {
   }
   kinds.add('彩色小風車');
 
-  // ⑪ 遮陽傘休息桌
+  // ⑪ 遮陽傘休息桌（服務台島不放：空地讓給 🎯 射氣球攤）
   for (const id of IDS) {
+    if (id === 'center') continue;
     const s = freeSpot(id, .75, 1.0); if (!s) continue;
     const g = new THREE.Group(); g.position.set(s.x, H, s.z); root.add(g); statics.push(g);
     add(g, G.cyl, '#ffffff', 0, .4, 0, .7, .05, .7); add(g, G.cyl, '#cccccc', 0, .2, 0, .06, .4, .06);
