@@ -65,14 +65,31 @@ export function createGames(W, content, H, api) {
     const P = W.pier, pos = P.E.clone().addScaledVector(P.d, P.ST1 + 1.4).addScaledVector(P.s, -(P.PW - .55));
     const g0 = W.ground(pos.x, pos.z); if (g0 != null) { pos.y = g0; fishingSpot(pos, P.s.clone().negate(), '碼頭釣魚區'); }
   }
-  // ②③ 美食補給島、循環挖寶島的外側岸邊
+  // ②③ 美食補給島、循環挖寶島的外側岸邊：從岸邊伸出一座小木棧道（約 2 公尺）到水面上，釣魚區在棧道的盡頭（站在水邊、前面就是水）
+  //   島的邊緣都是石頭、花草，人走不到最外圈，所以用棧道接過去；棧道在島上的那一段藏在島面下面（不會閃爍）
   for (const id of ['food', 'recycle']) {
     const I = islands[id]; if (!I) continue;
     const out = Math.atan2(I.pos.z, I.pos.x);
-    for (const da of [.6, -.6, .9, -.9, .4, -.4, 1.2, -1.2]) {   // 不放正外側：那裡是島名牌的位置，會擋住釣魚區招牌
-      const a = out + da, r = I.top(a) * .8, x = I.pos.x + Math.cos(a) * r, z = I.pos.z + Math.sin(a) * r;
-      if (W.ground(x, z) == null || api.nearBooth(x, z, 2.2)) continue;
-      fishingSpot(new THREE.Vector3(x, H, z), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), (content.islands.find((q) => q.id === id) || {}).name + '岸邊釣魚區');
+    for (const da of [.6, -.6, .9, -.9, .4, -.4, 1.2, -1.2, 1.5, -1.5]) {   // 不放正外側：那裡是島名牌的位置，會擋住釣魚區招牌
+      const a = out + da, c = Math.cos(a), sn = Math.sin(a), top = I.top(a);
+      const at = (r, l = 0) => [I.pos.x + c * r - sn * l, I.pos.z + sn * r + c * l];
+      // 岸上走得到的最外面一點（棧道從這裡開始）
+      let rIn = null; for (let r = top * .6; r < top * .97; r += .1) { const [x, z] = at(r); if (W.ground(x, z) != null) rIn = r; }
+      if (rIn == null || rIn < top * .72) continue;
+      const rOut = top + 2.2;                                                       // 棧道伸出島外 2.2 公尺（盡頭下面就是海水）
+      const [xi, zi] = at(rIn); if (api.nearBooth(xi, zi, 2)) continue;
+      // 棧道外面那一段和前方的水面不能碰到別的東西（棧道、橋、別的島）
+      let clear = true;
+      for (let r = top * .99; r < rOut + 3.6 && clear; r += .3) for (const l of [-.6, 0, .6]) { const [x, z] = at(r, l); if (W.ground(x, z) != null) { clear = false; break; } }
+      if (!clear) continue;
+      const r0 = rIn - .3, len = rOut - r0, [mx, mz] = at(r0 + len / 2);
+      const jet = new THREE.Group(); jet.position.set(mx, 0, mz); jet.rotation.y = Math.atan2(c, sn); root.add(jet);
+      add(jet, G.box, '#b07a45', 0, H - .052, 0, 1.0, .08, len);                     // 木板面（比島面低 1.2 公分，島上那段藏在島面下）
+      for (let k = 0; k < Math.floor(len / .35); k++) add(jet, G.box, '#8a5a2e', 0, H - .01, -len / 2 + .2 + k * .35, 1.0, .012, .03);   // 木板縫
+      for (let z = len / 2 - .15; z > len / 2 - (rOut - top) - .1; z -= .9) for (const x of [-.45, .45]) add(jet, G.cyl, '#6b4423', x, (H - .4) / 2, z, .1, H + .2, .1);   // 木樁插進水裡
+      W.surfaces.push((x, z) => { const dx = x - I.pos.x, dz = z - I.pos.z, u = dx * c + dz * sn, l = -dx * sn + dz * c; return u > r0 && u < rOut && Math.abs(l) < .5 ? H : null; });
+      const [px, pz] = at(rOut - .55);
+      fishingSpot(new THREE.Vector3(px, H, pz), new THREE.Vector3(c, 0, sn), (content.islands.find((q) => q.id === id) || {}).name + '岸邊釣魚區');
       break;
     }
   }
