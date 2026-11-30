@@ -1019,3 +1019,29 @@ html[data-theme="deep"] .ws-yay { color: #9fdc9a; }
 /* 🎫 摩天輪掛號中的小提示（點了取消）：跟雲霄飛車掛號同一種票券樣式，排在它上面 */
 .ticket.fer { bottom: 186px; background: #fde4ef; color: #7a1646; border-color: #ff6fa5; }
 .ticket.fer[hidden] { display: none; }
+
+/* 🏛️ 福德祠：拿香拜拜、擲筊的小視窗 */
+.tpl-dlg { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(40, 10, 5, .35); padding: 16px; }
+.tpl-dlg[hidden] { display: none; }
+.tpl-card { position: relative; width: min(100%, 420px); background: #fff8ef; color: #3a1a10; border-radius: 22px; padding: 20px 20px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); border: 3px solid #c23a1c; text-align: center; }
+.tpl-card h2 { margin: 0 0 10px; color: #8e2414; font-size: 1.2rem; }
+.tpl-card p { margin: 8px 0; line-height: 1.65; }
+.tpl-x { position: absolute; right: 10px; top: 10px; }
+.tpl-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.tpl-count { min-height: 1.4em; font-weight: 900; }
+.tpl-big { font-size: 3rem; margin: 4px 0; }
+.tpl-sticks { display: inline-flex; gap: 8px; height: 70px; align-items: flex-end; }
+.tpl-sticks i { display: block; width: 4px; height: 64px; background: linear-gradient(#ff5a2a 0 6px, #c8a06a 6px 82%, #e8352a 82%); border-radius: 2px; position: relative; }
+.tpl-sticks i::before { content: ''; position: absolute; left: -6px; top: -22px; width: 16px; height: 20px; border-radius: 50%; background: radial-gradient(rgba(200,200,200,.8), rgba(200,200,200,0) 70%); animation: tplSmoke 2s ease-out infinite; }
+@keyframes tplSmoke { from { transform: translateY(0) scale(.6); opacity: .9; } to { transform: translateY(-26px) scale(1.4); opacity: 0; } }
+.jiao-row { display: flex; gap: 26px; justify-content: center; align-items: center; height: 110px; }
+.jiao { display: block; width: 74px; height: 38px; border-radius: 74px 74px 12px 12px / 60px 60px 12px 12px; background: #b4281c; box-shadow: inset 0 -6px 0 rgba(0,0,0,.18); }
+.jiao.flat { border-radius: 12px 12px 74px 74px / 12px 12px 60px 60px; background: #e2604f; box-shadow: inset 0 6px 0 rgba(255,255,255,.25); }
+.jiao.round { background: radial-gradient(ellipse at 50% 20%, #d9483a, #9b2015 70%); }
+.jiao-row.toss .jiao { animation: jiaoToss .9s ease-in-out; }
+.jiao-row.toss .jiao:nth-child(2) { animation-delay: .06s; }
+@keyframes jiaoToss { 0% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-70px) rotate(420deg); } 100% { transform: translateY(0) rotate(720deg); } }
+.jiao-row.land .jiao { animation: jiaoLand .25s ease-out; }
+@keyframes jiaoLand { 0% { transform: translateY(-8px); } 60% { transform: translateY(2px); } 100% { transform: translateY(0); } }
+.jiao-res { font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .jiao-row.toss .jiao, .jiao-row.land .jiao, .tpl-sticks i::before { animation: none; } }
