@@ -3,7 +3,7 @@
 // - 每顆火花都會拖出一條彩色的光線（尾巴越後面越淡），爆開時有閃光照亮海面
 // - 用「種子＋網路時間」決定花樣，所以大家看到同一場煙火
 import * as THREE from 'three';
-import { TAU, rng } from './kit.js?v=20261129e';
+import { TAU, rng } from './kit.js?v=20261130a';
 
 export const FW_KINDS = [
   { id: 'mum', icon: '🌼', name: '菊花' },
@@ -27,7 +27,7 @@ const REC = .03;                 // 每 0.03 秒記一次位置
 export function createFireworks(W, opts = {}) {
   const { scene } = W, low = !!opts.low, now = opts.now || (() => Date.now()), snd = opts.snd || null;
   const CAP = low ? 2600 : 5200;
-  const site = new THREE.Vector3(opts.site?.x ?? 0, 0, opts.site?.z ?? -44);
+  const site = new THREE.Vector3(opts.site?.x ?? 0, 0, opts.site?.z ?? -51);
 
   // ------------------------------------------------ 煙火船（發射台）
   const boat = new THREE.Group(); boat.position.copy(site); scene.add(boat);
