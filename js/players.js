@@ -1,10 +1,10 @@
 // 登入者：自己的人物＋頭上名牌；之後接上連線服務時，其他人也用同一套顯示（upsert / remove）
 import * as THREE from 'three';
-import { rng } from './kit.js?v=20261130g';
-import { makePerson } from './life.js?v=20261130g';
-import { ROLES, HATS } from './roles.js?v=20261130g';
-import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261130g';
-import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261130g';
+import { rng } from './kit.js?v=20261130h';
+import { makePerson } from './life.js?v=20261130h';
+import { ROLES, HATS } from './roles.js?v=20261130h';
+import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261130h';
+import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261130h';
 const SPAWN = { x: 0, z: 7.4, yaw: Math.PI };
 
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -13,7 +13,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 // 登入者上衣胸前的小鯉魚 Logo（和網站左上角同一張圖）
 let LOGO_MAT = null;
 function withLogo(P) {
-  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261130g'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261130h'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.17, .17), LOGO_MAT);
   m.position.set(0, .76, .232); m.rotation.x = -.1;          // 上衣是上窄下寬的圓柱，貼片稍微往後仰才貼合
   P.g.add(m); P.logo = m; return P;
@@ -193,7 +193,9 @@ export function createPlayers(W, H) {
         // 💃 跳舞：照舞的種類擺動作（閃身步、揮手舞、機器人舞、轉圈圈、開合跳、小雞舞）
         const d = poseDance(p.P, danceK, p.danceKind), sc = p.P.g.scale.x;
         p.P.g.position.x += Math.cos(p.yaw) * d.slide * sc; p.P.g.position.z -= Math.sin(p.yaw) * d.slide * sc; p.P.g.position.y += d.bounce; p.P.g.rotation.y += d.twist;
-        if (d.tilt) { p.P.g.rotation.order = 'YXZ'; p.P.g.rotation.x = d.tilt; p.tilted = true; }   // 🙇 鞠躬：身體往前彎
+        if (d.fwd) { p.P.g.position.x += Math.sin(p.yaw) * d.fwd * sc; p.P.g.position.z += Math.cos(p.yaw) * d.fwd * sc; }   // 🤸 後空翻：繞著腰轉
+        if (d.tilt) { p.P.g.rotation.order = 'YXZ'; p.P.g.rotation.x = d.tilt; p.tilted = true; }   // 🙇 鞠躬：身體往前彎；🛌 躺下、🤸 後空翻：往後倒
+        else if (p.tilted) { p.tilted = false; p.P.g.rotation.x = 0; p.P.g.rotation.order = 'XYZ'; }   // 翻完落地：身體擺正
       } else if (swim && W.swimPose(p.P, p.pos, p.yaw, t + p.phase, p.moving > 0)) {
         // 🏊 游泳：往前趴著划水；不動就踩水。蹲（潛水）時整個人沉下去
         p.swam = true; if (gy != null && p.pos.y < gy - .15) p.P.g.position.y -= .55;
