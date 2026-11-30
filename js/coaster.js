@@ -1,10 +1,10 @@
 // 🎢 鯉魚雲霄飛車（第一版）：軌道繞一圈，經過五座主題島的外緣上空。
 // 車站在「趣味遊戲島」外側海上的木平台；出站後爬坡（最高不超過 10 公尺，避開在上空繞島的熱氣球），
-// 大俯衝、海面波浪段，再依序飛過循環挖寶島、手作體驗二島、美食補給島、手作體驗一島，回到車站。
+// 坡頂探出懸崖邊停 2 秒，再幾乎垂直地大俯衝（像自由落體）、海面波浪段，再依序飛過循環挖寶島、手作體驗二島、美食補給島、手作體驗一島，回到車站。
 // 時程用「網路時間」排班（所有裝置看到同一班車）：停站 25 秒 → 跑一圈 → 回站。
 import * as THREE from 'three';
-import { TAU, clamp } from './kit.js?v=20261130f';
-import { H } from './world.js?v=20261130f';
+import { TAU, clamp } from './kit.js?v=20261130g';
+import { H } from './world.js?v=20261130g';
 
 export const COASTER_CAP = 8;                 // 4 節車廂 × 每節 2 人
 const DOCK = 25;                              // 停站秒數
@@ -48,6 +48,7 @@ export function createCoaster(W, opts) {
     at(Cs, us, ts, STD, SH - 2, STY), at(Cs, us, ts, STD, SH + 4, STY),           // 車站（起點）
     at(Cs, us, ts, STD + .3, SH + 10, STY + 1.6),                                  // 開始爬坡（從小碼頭上方經過）
     polar(mid(a.sport, a.recycle, .45), 33, 9.6),                                  // 坡頂（10 公尺以下）
+    polar(mid(a.sport, a.recycle, .515), 32.2, 9.5),                               // 😱 懸崖邊：坡頂延伸一小段平台，車頭探出去停一下，再幾乎垂直地往下掉（像自由落體）
     polar(mid(a.sport, a.recycle, .58), 31, 3.2),                                  // 大俯衝到海面
     ...LOOP,                                                                       // 🌀 360 度大迴圈
     ...isle('recycle'),
@@ -96,12 +97,16 @@ export function createCoaster(W, opts) {
   // 過了坡頂：照物理法則——重力沿軌道方向加速（下坡變快、上坡變慢），再扣掉輪子摩擦和空氣阻力；太慢時軌道上的輪胎助推器頂一下
   const G = 9.8, LIFT_MAX = 3.0, LIFT_MIN = 1.3, MU = .004, DRAG = .0008, BRAKE_S = L - 14, MINV = 2.6, VMAX = 17;   // 真實重力；摩擦、空氣阻力小一點，整趟不會停下來（最高約 12 m/s）
   const liftV = (s) => { const g = Math.max(0, sample(s).t.y); return LIFT_MAX - (LIFT_MAX - LIFT_MIN) * Math.min(1, g / .5); };
+  // 😱 懸崖邊停一下：找坡頂之後、軌道開始往下彎（約 25 度）的位置，車頭停在那裡 HOLD 秒，再放開讓它自由落下
+  const HOLD = 2; let HOLD_T1 = 0;                     // HOLD_T1：放開往下掉的時間（出站後第幾秒）
+  let HOLD_S = topS + 1; for (let s = topS; s < topS + 12; s += .1) if (sample(s).t.y < -.42) { HOLD_S = s; break; }
   const times = [0], dist = [0], speeds = [0];
-  { let s = 0, v = 0, t = 0; const dt = .02;
+  { let s = 0, v = 0, t = 0, held = 0; const dt = .02;
     while (s < L) {
       if (s < 3) v = Math.min(liftV(3), v + 1.2 * dt);                                  // 出站，慢慢加速
       else if (s < topS) { const w = liftV(s); v += Math.sign(w - v) * Math.min(Math.abs(w - v), 1.1 * dt); }   // 鏈條爬坡：喀啦喀啦
-      else if (s < BRAKE_S) { const ty = sample(s).t.y; v += (-G * ty - MU * G - DRAG * v * v) * dt; v = Math.min(VMAX, Math.max(MINV, v)); }
+      else if (s >= HOLD_S && held < HOLD) { v = Math.max(0, v - 6 * dt); if (v === 0) { held += dt; if (held >= HOLD) HOLD_T1 = t; } }   // 😱 車頭探出懸崖邊，停住 2 秒往下看……
+      else if (s < BRAKE_S) { const ty = sample(s).t.y; v += (-G * ty - MU * G - DRAG * v * v) * dt; v = Math.min(VMAX, Math.max(held >= HOLD && s < HOLD_S + 6 ? .3 : MINV, v)); }   // 剛放開：從幾乎停住開始往下掉（不用助推器）
       else v = Math.max(.9, Math.min(v, 1.2 + (L - s) * .45));                           // 煞車進站
       s += v * dt; t += dt; times.push(t); dist.push(Math.min(s, L)); speeds.push(v);
     } }
@@ -623,7 +628,7 @@ export function createCoaster(W, opts) {
     const tc = ((sec % CYCLE) + CYCLE) % CYCLE;
     if (tc < DOCK) return { phase: 'dock', s: 0, left: DOCK - tc, eta: 0 };
     const tr = tc - DOCK, s = sAtTime(tr);
-    return { phase: s < topS ? 'lift' : s < BRAKE_S ? 'ride' : 'brake', s, left: 0, eta: RIDE - tr, v: vAtTime(tr) };
+    return { phase: s < topS ? 'lift' : tr < HOLD_T1 ? 'hold' : s < BRAKE_S ? 'ride' : 'brake', s, left: 0, eta: RIDE - tr, v: vAtTime(tr) };   // hold：過了坡頂、探出懸崖邊停住，到放開為止
   }
   const carQ = [], carP = [];
   function placeCars() {
