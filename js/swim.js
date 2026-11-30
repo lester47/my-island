@@ -2,7 +2,7 @@
 // 從島頂走木階梯下沙灘，走進水裡就自動變成游泳（W.ground 在水裡回傳「腳的高度」，越往外越深）
 // 浮球繩圍起來，游不出去；晚上救生員下班，暫停開放（在水裡的人會被送回沙灘）
 import * as THREE from 'three';
-import { H, shapeR, LAYOUT } from './world.js?v=20261130h';
+import { H, shapeR, LAYOUT } from './world.js?v=20261130i';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -176,7 +176,9 @@ export function createSwim(W, opts = {}) {
     const g = P.g; g.rotation.order = 'YXZ'; g.rotation.y = yaw;
     if (moving) {
       g.rotation.x = 1.3; g.position.set(pos.x - Math.sin(yaw) * .45, SEA_Y - .12 + Math.sin(t * 7) * .02, pos.z - Math.cos(yaw) * .45);
-      P.arms[0].rotation.set(-(t * 6) % TAU, 0, 0); P.arms[1].rotation.set(-(t * 6 + Math.PI) % TAU, 0, 0);
+      // 自由式：手從大腿旁邊經過「水面上」（背的那一側）往前伸到頭的前方入水，再從「水裡」（肚子那一側）往後划回大腿
+      // （人物往前趴，身體的背朝天空；手臂往 +x 轉＝先經過背後上方往前伸。以前轉反了，看起來像往後划）
+      P.arms[0].rotation.set((t * 6) % TAU, 0, -.12); P.arms[1].rotation.set((t * 6 + Math.PI) % TAU, 0, .12);
       P.legs[0].rotation.x = Math.sin(t * 13) * .35; P.legs[1].rotation.x = -Math.sin(t * 13) * .35;
     } else {
       g.rotation.x = .08; g.position.set(pos.x, SWIM_FEET + .3 + Math.sin(t * 2.2) * .04, pos.z);   // 只露出頭和肩膀
