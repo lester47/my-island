@@ -3,8 +3,8 @@
 // 廣場後面是一座小小的土地公廟：石台基、紅磚牆、紅柱、燕尾脊屋頂、「福德祠」匾額、紅燈籠，裡面供奉土地公（福德正神）；
 // 前面有天公爐（拿香拜拜，插好的香會冒煙），旁邊有廟公。點廟或香爐打開面板：🙏 拿香拜拜、🥢 擲筊。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261130c';
-import { H } from './world.js?v=20261130c';
+import { TAU, batchStatic } from './kit.js?v=20261130d';
+import { H } from './world.js?v=20261130d';
 
 const PLAZA_R = 5.4, WK_W = 2.0;              // 廟埕半徑、木棧道寬
 const FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
@@ -44,8 +44,8 @@ export function createTemple(W, opts = {}) {
   }
   // 木棧道：從服務台島邊到廟埕
   { const wk = new THREE.Group(); wk.position.copy(a); wk.rotation.y = Math.atan2(dir.x, dir.z); scene.add(wk);
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, len), wood); plank.position.set(0, -.1, len / 2); plank.receiveShadow = true; wk.add(plank);
-    for (let k = 0; k < Math.floor(len / .5); k++) box(wk, woodD, WK_W + .02, .02, .05, 0, .005, k * .5 + .25);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, len), wood); plank.position.set(0, -.112, len / 2); plank.receiveShadow = true; wk.add(plank);   // 木板面比平台／島面低 1.2 公分：重疊的地方藏在下面，不會兩個面搶著畫而閃爍
+    for (let k = 0; k < Math.floor(len / .5); k++) { const z = k * .5 + .25; if (z < 1.2 || z > len - .8 - .05) continue; box(wk, woodD, WK_W + .02, .02, .05, 0, -.008, z); }   // 木板的縫：只畫在島和平台中間
     for (let k = 1; k < len / 1.6; k++) for (const sx of [-1, 1]) cyl(wk, woodD, .09, .1, 3, sx * (WK_W / 2 - .1), -1.5, k * 1.6, 6);
     const rail = m('#c23a1c');   // 紅色欄杆，一看就知道往廟去
     for (const sx of [-1, 1]) { box(wk, rail, .07, .07, len - 1.2, sx * (WK_W / 2 - .05), .72, (len - 1.2) / 2 + 1.2); for (let z = 1.2; z <= len + .01; z += 1) box(wk, rail, .06, .72, .06, sx * (WK_W / 2 - .05), .36, z); }

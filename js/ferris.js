@@ -4,8 +4,8 @@
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
 // 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261130c';
-import { H } from './world.js?v=20261130c';
+import { TAU, batchStatic } from './kit.js?v=20261130d';
+import { H } from './world.js?v=20261130d';
 
 // 像真的摩天輪：每轉 1/8 圈就停下來，讓最下面（貼著平台）的那個車廂上下客，再轉到下一個車廂
 const DWELL = 7, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開，走進去來得及）、轉幾秒
@@ -49,8 +49,8 @@ export function createFerris(W, opts = {}) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .7, 5), rail); c.position.set(Math.cos(t) * (PR - .08), .35, Math.sin(t) * (PR - .08)); base.add(c);
   }
   { const L = len, wk = new THREE.Group(); wk.position.copy(a); wk.rotation.y = Math.atan2(dir.x, dir.z); scene.add(wk);
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, L), wood); plank.position.set(0, -.1, L / 2); plank.receiveShadow = true; wk.add(plank);
-    for (let k = 0; k < Math.floor(L / .5); k++) box(wk, woodD, WK_W + .02, .02, .05, 0, .005, k * .5 + .25);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(WK_W, .2, L), wood); plank.position.set(0, -.112, L / 2); plank.receiveShadow = true; wk.add(plank);   // 木板面比平台／島面低 1.2 公分：重疊的地方藏在下面，不會兩個面搶著畫而閃爍
+    for (let k = 0; k < Math.floor(L / .5); k++) { const z = k * .5 + .25; if (z < 1.2 || z > L - .25 - .05) continue; box(wk, woodD, WK_W + .02, .02, .05, 0, -.008, z); }   // 木板的縫：只畫在島和平台中間
     for (let k = 1; k < L / 1.6; k++) for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, 3, 6), woodD); c.position.set(sx * (WK_W / 2 - .1), -1.5, k * 1.6); wk.add(c); }
     for (const sx of [-1, 1]) { box(wk, rail, .06, .06, L - 1.2, sx * (WK_W / 2 - .05), .7, (L - 1.2) / 2 + 1.2); for (let z = 1.2; z <= L + .01; z += .9) box(wk, rail, .05, .7, .05, sx * (WK_W / 2 - .05), .35, z); }
     batchStatic(wk, []); }
