@@ -1,7 +1,7 @@
 // 生活感：居民、送貨員、商人、路人、動物、雲、鳥群、帆船、螢火蟲、貝殼
 import * as THREE from 'three';
-import { TAU, clamp, lerp, rng, mat, GEO, glowTexture, C, batchStatic } from './kit.js?v=20261130e';
-import { H, PIER_Y } from './world.js?v=20261130e';
+import { TAU, clamp, lerp, rng, mat, GEO, glowTexture, C, batchStatic } from './kit.js?v=20261130f';
+import { H, PIER_Y } from './world.js?v=20261130f';
 
 const SKIN = ['#ffd9b8', '#f2c49b', '#e0ad84', '#ffe3c8'];
 const SHIRT = ['#e8762b', '#8a5cd0', '#2f7fd1', '#dc4848', '#3e9b4f', '#e3a33b', '#f2f2f2', '#4fb3b0'];
@@ -181,7 +181,7 @@ export function createLife(W, content, opts) {
   {
     const g = new THREE.Group(), red = mat('#e8552d'), orange = mat('#f08a3c'), cream = mat('#fbf0dc'), dark = mat('#2a211c'),
       wood = mat('#c99a63'), woodD = mat('#8a5a2e'), woodM = mat('#b07a45'), foam = mat('#ffffff');
-    const L = 3.1, Wd = 1.55, RIM = .78;
+    const L = 3.1, Wd = 1.55, RIM = .78, AISLE = .3;   // AISLE：長椅中間走道的半寬
     // 船殼：下半個橢球（上緣橘紅、吃水線附近米白），內側也看得到
     const hullR = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, TAU, Math.PI * .5, Math.PI * .22), mat('#e8552d', { side: THREE.DoubleSide }));
     const hullW = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, TAU, Math.PI * .72, Math.PI * .28), mat('#fbf0dc', { side: THREE.DoubleSide }));
@@ -229,13 +229,15 @@ export function createLife(W, content, opts) {
       const curl = new THREE.Mesh(new THREE.TorusGeometry(.22 - k * .03, .07, 6, 12, Math.PI * 1.4), foam);
       curl.position.set(sx * (Wd * .75 - k * .2), .22, L * .7 - k * .75); curl.rotation.set(0, sx * Math.PI / 2, Math.PI * .1); g.add(curl);
     }
-    // 三排長椅＋小朋友（2、3、2 人），面向船頭
-    const kids = [], kr = rng(1150), rows = [[1.15, [-.5, .5]], [.0, [-.72, 0, .72]], [-1.15, [-.5, .5]]];
-    const uni = ['#f6f6f2', '#f6f6f2', '#ffd36b', '#9fd3f5', '#f6f6f2', '#ffb3b3', '#f6f6f2'];
+    // 三排長椅，面向船頭：第一排（最前面）空下來給登入的同學坐；中間、後面兩排各坐 2 位小朋友，
+    // 長椅中間留一條走道（從船尾走到第一排）
+    const kids = [], kr = rng(1150), rows = [[1.15, []], [.0, [-.72, .72]], [-1.15, [-.58, .58]]];
+    const uni = ['#f6f6f2', '#ffd36b', '#9fd3f5', '#ffb3b3'];
     let ki = 0;
     for (const [z, xs] of rows) {
       const half = Math.sqrt(Math.max(0, 1 - (z / L) ** 2)) * Wd * .9;
-      const bench = new THREE.Mesh(GEO.box, woodD); bench.scale.set(half * 2, .12, .42); bench.position.set(0, .5, z - .05); g.add(bench);
+      if (!xs.length) { const bench = new THREE.Mesh(GEO.box, woodD); bench.scale.set(half * 2, .12, .42); bench.position.set(0, .5, z - .05); g.add(bench); }
+      else for (const sx of [-1, 1]) { const w = half - AISLE; const bench = new THREE.Mesh(GEO.box, woodD); bench.scale.set(w, .12, .42); bench.position.set(sx * (AISLE + w / 2), .5, z - .05); g.add(bench); }
       for (const x of xs) {
         const P = makePerson(kr, false, { shirt: uni[ki % uni.length], hat: ki % 3 === 1 ? undefined : false });
         P.g.remove(P.hit);
@@ -243,7 +245,7 @@ export function createLife(W, content, opts) {
         for (const l of P.legs) l.rotation.x = -Math.PI / 2 + .25;                        // 坐著，腳往前伸
         P.arms[0].rotation.z = -.15; P.arms[1].rotation.z = .15;
         P.g.rotation.y = (kr() - .5) * .5;
-        g.add(P.g); kids.push({ P, ph: kr() * TAU, waver: ki === 0 || ki === 4 || ki === 6, mode: 'seat', seat: { pos: P.g.position.clone(), ry: P.g.rotation.y, sc: P.g.scale.x } }); ki++;
+        g.add(P.g); kids.push({ P, ph: kr() * TAU, waver: ki === 0 || ki === 3, mode: 'seat', seat: { pos: P.g.position.clone(), ry: P.g.rotation.y, sc: P.g.scale.x } }); ki++;
       }
     }
     // 船尾左舷內側的小木階（從碼頭跳板跨過船緣，踩這一階下到甲板）
@@ -341,8 +343,8 @@ export function createLife(W, content, opts) {
       P.g.scale.setScalar(KWS); P.g.position.copy(q); scene.add(P.g); P.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       return { P, mode: 'queue', q: i, ph: CARP.kr() * TAU };
     });
-    CARP.groups = [[5, 6, 4], [0, 1, 3], [2, 5, 6], [4, 0, 1], [3, 2, 5]];
-    CARP.all = CARP.kids.concat(CARP.waiting);           // 船上 7 位＋碼頭等候 3 位，輪流上下船
+    CARP.groups = [[0, 1, 3], [2, 0, 1], [3, 2, 0], [1, 3, 2]];
+    CARP.all = CARP.kids.concat(CARP.waiting);           // 船上 4 位＋碼頭等候 3 位，輪流上下船（第一排留給登入的同學）
   }
   const tmpV = new THREE.Vector3();
   const boatLocal = (x, y, z) => CARP.g.localToWorld(new THREE.Vector3(x, y, z));
@@ -437,11 +439,20 @@ export function createLife(W, content, opts) {
       else if (x.mode === 'queue') { poseIdle(x.P); if (moving && C0.phase !== 'dock') x.P.arms[1].rotation.z = 2.4 + Math.sin(t * 6 + x.ph) * .4; }
     }
   }
-  // 漫遊時可以走的面：跳板（停靠時）、船尾甲板與內側木階（隨船移動）
+  // 漫遊時可以走的面：跳板（停靠時）、船尾甲板與內側木階、長椅中間的走道、第一排（隨船移動）
   const invM = new THREE.Matrix4();
+  const FRONT_Z0 = .72, FRONT_SZ = 1.15, FRONT_XS = [-.78, -.26, .26, .78], FRONT_SEAT_Y = .485;   // 第一排：座位的前後位置、4 個座位的左右位置、座位上的地面高度（船的本地座標；坐下時屁股剛好在長椅上）
+  const boatLocalXZ = (x, z) => { invM.copy(CARP.g.matrixWorld).invert(); return tmpV.set(x, CARP.g.position.y, z).applyMatrix4(invM); };
+  // 船上哪一區：'stern' 船尾甲板、'aisle' 走道、'front' 第一排前後的空地、'seat' 第一排座位上；都不是就回傳 null
+  function deckZone(p) {
+    if (p.z >= -2.6 && p.z <= -1.45 && p.x >= -1.12 && p.x <= .95) return 'stern';
+    if (p.z > -1.5 && p.z < FRONT_Z0 + .02 && Math.abs(p.x) < .26) return 'aisle';
+    if (p.z >= FRONT_Z0 && p.z < 1.6 && Math.abs(p.x) < 1.0) return FRONT_XS.some((sx) => Math.hypot(p.x - sx, p.z - FRONT_SZ) < .12) ? 'seat' : 'front';
+    return null;
+  }
   W.surfaces.push(
     (x, z) => { if (CARP.gangK < .95) return null; const { a, l } = pier.along(x, z); if (Math.abs(a - pier.SLIP) > .4 || l < pier.PW - .45 || l > pier.PW + pier.GANG) return null; /* 和棧道重疊一段，接縫不卡 */ return PIER_Y + .22 * clamp((l - pier.PW) / pier.GANG, 0, 1); },
-    (x, z) => { invM.copy(CARP.g.matrixWorld).invert(); const p = tmpV.set(x, CARP.g.position.y, z).applyMatrix4(invM); if (p.z < -2.6 || p.z > -1.45 || p.x < -1.12 || p.x > .95) return null; return CARP.g.position.y + (p.x < -.68 ? .54 : .3) * BS; },
+    (x, z) => { const p = boatLocalXZ(x, z), zone = deckZone(p); if (!zone) return null; if (zone === 'stern') return CARP.g.position.y + (p.x < -.68 ? .54 : .3) * BS; return CARP.g.position.y + (zone === 'seat' ? FRONT_SEAT_Y : .3) * BS; },
   );
   // 給介面用：船的位置（鏡頭跟隨）、目前航程、登船位置
   CARP.anchor = () => CARP.g.position;
@@ -461,7 +472,22 @@ export function createLife(W, content, opts) {
     const h = W.ground(p.x, p.z); p.y = h == null ? CARP.g.position.y + .3 * BS : h;
     return { pos: p, yaw: CARP.g.rotation.y };
   };
-  W.onBoat = (x, z) => { invM.copy(CARP.g.matrixWorld).invert(); const p = tmpV.set(x, CARP.g.position.y, z).applyMatrix4(invM); return p.z > -2.7 && p.z < -1.4 && p.x > -1.2 && p.x < 1.0; };
+  W.onBoat = (x, z) => { const p = boatLocalXZ(x, z); return (p.z > -2.7 && p.z < -1.4 && p.x > -1.2 && p.x < 1.0) || !!deckZone(p); };
+  // 第一排的空位（世界座標）：站著不動就坐到最近的空位；別人坐著的位子不搶（others：其他登入者的位置）
+  let carpOthers = () => [];
+  CARP.setOthers = (f) => { carpOthers = f; };
+  CARP.inFront = (pos) => { const p = boatLocalXZ(pos.x, pos.z); return p.z >= FRONT_Z0 && p.z < 1.6 && Math.abs(p.x) < 1.0; };
+  W.carpSeat = (pos) => CARP.frontSeat(pos);
+  W.carpFront = (pos) => CARP.inFront(pos);
+  W.carpYaw = () => CARP.g.rotation.y;
+  CARP.frontSeat = (pos) => {
+    const p0 = boatLocalXZ(pos.x, pos.z); if (p0.z < FRONT_Z0) return null; const px = p0.x;
+    const taken = new Set();
+    for (const o of carpOthers()) { if (!o) continue; const q = boatLocalXZ(o.x, o.z); if (q.z < FRONT_Z0) continue; let bi = -1, bd = .16; FRONT_XS.forEach((sx, i) => { const d = Math.hypot(q.x - sx, q.z - FRONT_SZ); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) taken.add(bi); }
+    let best = -1, bd = 1e9; FRONT_XS.forEach((sx, i) => { if (taken.has(i)) return; const d = Math.abs(px - sx); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) return null;
+    const v = CARP.g.localToWorld(new THREE.Vector3(FRONT_XS[best], 0, FRONT_SZ)); v.y = CARP.g.position.y + FRONT_SEAT_Y * BS; return v;
+  };
 
   // 螢火蟲
   const nFly = low ? 40 : 90, flyPos = new Float32Array(nFly * 3), flyBase = [];
