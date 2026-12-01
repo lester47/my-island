@@ -110,10 +110,10 @@ function startScreen() {
   const best = store.get(bestKey(), null);
   showOver(`<div class="lg-card">
     <img class="lg-logo" src="${new URL('../../assets/brand/koi-logo.png', import.meta.url).href}" alt="" width="72" height="72">
-    <p class="lg-no">第 ${String(cfg.no).padStart(2, '0')} 攤${cfg.stall ? `・${esc(cfg.stall)}` : ''}</p>
+    <p class="lg-no">${typeof cfg.no === 'number' ? `第 ${String(cfg.no).padStart(2, '0')} 攤${cfg.stall ? `・${esc(cfg.stall)}` : ''}` : esc(cfg.tag || '')}</p>
     <h2>${esc(cfg.title)}</h2>
     <ul class="lg-how">${(cfg.how || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-    <p class="lg-clear">🎯 過關：${esc(cfg.clear || '')}</p>
+    ${cfg.clear ? `<p class="lg-clear">🎯 過關：${esc(cfg.clear)}</p>` : ''}
     ${best != null ? `<p class="lg-best">🏆 你的最佳：${esc(best)}</p>` : ''}
     <button type="button" class="lg-btn" data-go>開始！</button>
     ${cfg.credit ? `<p class="lg-credit">${esc(cfg.credit)}</p>` : ''}
@@ -125,7 +125,7 @@ const bestKey = () => `liyu-game-${cfg.no}-best`;
 export const LIYU = window.__liyu = {
   W, H, ctx, cv, embedded, store,
   setup(o) {
-    cfg = o; title.textContent = `${String(o.no).padStart(2, '0')}・${o.title}`; document.title = `${o.title}｜115 鯉魚市集`;
+    cfg = o; title.textContent = typeof o.no === 'number' ? `${String(o.no).padStart(2, '0')}・${o.title}` : o.title; document.title = `${o.title}｜115 鯉魚市集`;
     fit(); startScreen(); post('ready'); requestAnimationFrame((t) => { last = t; frame(t); });
   },
   loop(fn) { loopFn = fn; },
@@ -148,10 +148,10 @@ export const LIYU = window.__liyu = {
     if (typeof score === 'number' && (best == null || (higher ? score > best : score < best))) { best = score; nb = true; store.set(bestKey(), best); }
     if (!win) LIYU.sfx('lose');
     showOver(`<div class="lg-card">
-      <h2>${win ? '🎉 過關！' : '再試一次！'}</h2>
+      <h2>${esc(cfg.resultTitle ? cfg.resultTitle(win) : win ? '🎉 過關！' : '再試一次！')}</h2>
       ${lines.map((t) => `<p class="lg-line">${esc(t)}</p>`).join('')}
       ${best != null ? `<p class="lg-best">${nb ? '✨ 新紀錄！' : '🏆 最佳'}：${esc(best)}</p>` : ''}
-      ${win && embedded ? '<p class="lg-line">已在市集蓋上「線上通關章」✅</p>' : ''}
+      ${win && embedded && typeof cfg.no === 'number' ? '<p class="lg-line">已在市集蓋上「線上通關章」✅</p>' : ''}
       <div class="lg-btns"><button type="button" class="lg-btn" data-again>再玩一次</button><button type="button" class="lg-btn ghost" data-back>${embedded ? '回市集' : '看說明'}</button></div>
     </div>`);
     over.querySelector('[data-again]').onclick = () => { hideOver(); clearedThisRound = false; running = true; cfg.start && cfg.start(); };
