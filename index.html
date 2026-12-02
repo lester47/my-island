@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261201b">
+<link rel="stylesheet" href="styles.css?v=20261202a">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
@@ -36,6 +36,7 @@
     <button type="button" class="info-btn" id="infoBtn" aria-haspopup="dialog">📅 12/12 市集資訊</button>
   </div>
   <nav class="tools" aria-label="主要功能">
+    <button type="button" class="tbtn hub-tbtn" id="hubBtn" aria-label="遊樂園總入口：所有可以玩的遊戲和設施" aria-haspopup="dialog"><span aria-hidden="true">🎠</span><span class="tx">玩什麼</span></button>
     <button type="button" class="tbtn" id="searchBtn" aria-label="搜尋島嶼與攤位"><span aria-hidden="true">🔍</span><span class="tx">搜尋</span></button>
     <button type="button" class="tbtn" id="listBtn" aria-label="地點清單"><span aria-hidden="true">📋</span><span class="tx">清單</span></button>
     <button type="button" class="tbtn" id="tourBtn" aria-label="開始自動導覽"><span aria-hidden="true">▶</span><span class="tx">導覽</span></button>
@@ -212,6 +213,10 @@
   <div class="dlg-hd"><h2 id="rulesTitle">規則</h2><button type="button" class="x" data-close aria-label="關閉">✕</button></div>
   <div id="rulesBody"></div>
 </dialog>
+<dialog id="hubDlg" class="dlg wide" aria-labelledby="hubTitle">
+  <div class="dlg-hd"><h2 id="hubTitle">🎠 遊樂園總入口</h2><button type="button" class="x" data-close aria-label="關閉">✕</button></div>
+  <div id="hubBody"></div>
+</dialog>
 <dialog id="hideDlg" class="dlg" aria-labelledby="hideTitle">
   <div class="dlg-hd"><h2 id="hideTitle">🙈 躲貓貓</h2><button type="button" class="x" data-close aria-label="關閉">✕</button></div>
   <div id="hideBody"></div>
@@ -304,6 +309,6 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
 <noscript><p class="noscript">這個網站需要開啟 JavaScript。</p></noscript>
-<script type="module" src="js/main.js?v=20261201b"></script>
+<script type="module" src="js/main.js?v=20261202a"></script>
 </body>
 </html>
