@@ -203,7 +203,7 @@ export function createGames(W, content, H, api) {
   // ================================================================ 🙈 躲貓貓
   const HUI = document.getElementById('hideUI');
   const hTxt = HUI.querySelector('.ht'), hMeter = HUI.querySelector('.hm');
-  let hide = null, hideSign = null;   // { list: [{ g, P, found, pos }], t0, limit }
+  let hide = null, hideSign = null, hubSign = null;   // { list: [{ g, P, found, pos }], t0, limit }
   // 開始牌子：放在服務台
   {
     // 服務台上找一塊空地；空地不夠時退而求其次，放在步道外側最近的可走位置
@@ -216,6 +216,38 @@ export function createGames(W, content, H, api) {
       const hit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 1.2), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1; g.add(hit);
       picks.push({ obj: hit, act: () => (hide ? startHide() : api.openHideMenu(startHide)) }); picks.push({ obj: sp, act: () => (hide ? startHide() : api.openHideMenu(startHide)) });
       anim.push((t) => { sp.position.y = 1.65 + Math.sin(t * 2.4) * .06; });
+    }
+  }
+  // 🎠 遊樂園總入口：服務台島上的大拱門牌子，點了打開「所有可以玩的東西」目錄
+  if (api.openHub) {
+    // 固定放在服務台涼亭和環島道路之間的廣場（半徑約 3.9），先試正對鏡頭的那一側；擋到東西就換下一個角度
+    const C0 = islands.center; let s = null;
+    for (const deg of [90, 60, 120, 30, 150, 240, 210, 270, 300, 0, 180, 330]) {
+      const a = deg * Math.PI / 180;
+      for (const r of [3.9, 3.6, 4.2]) {
+        const lx = Math.cos(a) * r, lz = Math.sin(a) * r, x = C0.pos.x + lx, z = C0.pos.z + lz;
+        if (W.ground(x, z) == null || C0.walk.clear(lx, lz) < 1.2 || api.nearBooth(x, z, 2)) continue;
+        if (hideSign && Math.hypot(hideSign.position.x - x, hideSign.position.z - z) < 2.5) continue;
+        s = { x, z, face: Math.atan2(lx, lz) }; break;   // 正面朝外，對著環島道路
+      }
+      if (s) break;
+    }
+    if (!s) s = api.freeSpot('center');
+    if (s) {
+      const g = new THREE.Group(); g.position.set(s.x, H, s.z); g.rotation.y = s.face || 0; root.add(g); hubSign = g;
+      const COL = ['#e4532c', '#ffb800', '#3e9b4f', '#2f7fd1', '#8a5cd0'];
+      for (const x of [-.75, .75]) {   // 兩根彩色柱子
+        for (let i = 0; i < 5; i++) add(g, G.cyl, COL[(i + (x > 0 ? 2 : 0)) % 5], x, .2 + i * .4, 0, .12, .4, .12);
+        add(g, G.sph, '#ffd23a', x, 2.12, 0, .22, .22, .22);
+      }
+      add(g, G.box, '#c0392b', 0, 2.0, 0, 1.75, .12, .12);   // 橫樑
+      const sp = label('🎠 遊樂園總入口', '#d9452b', 560); sp.position.y = 2.55; g.add(sp);
+      const sp2 = label('點我看全部遊戲', '#2f7fd1', 420); sp2.scale.multiplyScalar(.7); sp2.position.y = 1.55; g.add(sp2);
+      const balloons = [];   // 柱頂綁幾顆氣球，輕輕晃
+      COL.forEach((c, i) => { const b = add(g, G.sph, mat(c, { roughness: .35 }), (i - 2) * .32, 3.05 + (i % 2) * .18, 0, .26, .32, .26); balloons.push(b); });
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.2, .8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.5; g.add(hit);
+      for (const o of [hit, sp, sp2]) picks.push({ obj: o, act: () => api.openHub() });
+      anim.push((t) => { sp.position.y = 2.55 + Math.sin(t * 2) * .05; balloons.forEach((b, i) => { b.position.y = 3.05 + (i % 2) * .18 + Math.sin(t * 1.6 + i) * .06; }); });
     }
   }
   // ---------------- 躲貓貓掩體：每座島 3～4 個（灌木叢、稻草堆、木箱堆、大木桶、遊戲隧道、紙箱屋），蹲下就藏得住
@@ -343,5 +375,5 @@ export function createGames(W, content, H, api) {
     if (!hit) return false;
     picks.find((p) => p.obj === hit.object).act(); return true;
   }
-  return { update, pick, startHide, spots, covers, hideSign: () => hideSign, onExitWalk: () => { if (hide) { api.toast('離開漫遊，躲貓貓結束'); endHide(false); } } };
+  return { update, pick, startHide, spots, covers, hideSign: () => hideSign, hubSign: () => hubSign, onExitWalk: () => { if (hide) { api.toast('離開漫遊，躲貓貓結束'); endHide(false); } } };
 }

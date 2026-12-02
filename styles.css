@@ -1045,3 +1045,26 @@ html[data-theme="deep"] .ws-yay { color: #9fdc9a; }
 @keyframes jiaoLand { 0% { transform: translateY(-8px); } 60% { transform: translateY(2px); } 100% { transform: translateY(0); } }
 .jiao-res { font-size: 1.05rem; }
 @media (prefers-reduced-motion: reduce) { .jiao-row.toss .jiao, .jiao-row.land .jiao, .tpl-sticks i::before { animation: none; } }
+
+/* 🎠 遊樂園總入口 */
+.tbtn.hub-tbtn { background: linear-gradient(135deg, #ffb800, #e4532c); color: #2a1200; font-weight: 900; }
+.hub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.hub-tabs button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface2); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.hub-tabs button[aria-selected="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.hub-cat { margin-bottom: 18px; }
+.hub-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 4px; padding: 10px 14px; border-radius: 14px; font-size: 19px; color: #fff; }
+.hub-h span { font-size: 14px; font-weight: 700; opacity: .9; }
+.hub-h.stu { background: #2f7fd1; }
+.hub-h.tch { background: #c0392b; }
+.hub-sub { margin: 14px 0 6px; font-size: 16px; }
+.hub-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.hub-item { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.hub-item:hover, .hub-item:focus-visible { border-color: var(--primary); transform: translateY(-1px); }
+.hub-item.hot { border-color: #e4532c; background: var(--surface2); }
+.hub-ic { font-size: 26px; flex: none; }
+.hub-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hub-tx b { font-size: 15.5px; }
+.hub-tx small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.hub-coin { flex: none; font-size: 13px; font-weight: 800; color: var(--muted); }
+.hub-new { font-style: normal; font-size: 12px; background: #e4532c; color: #fff; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 2px; }
+.hub-sec { border-left: 6px solid #e4532c; }
