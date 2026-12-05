@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261202a">
+<link rel="stylesheet" href="styles.css?v=pirate1">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
@@ -127,12 +127,16 @@
   </div>
 </section>
 
+<div class="bike-tools" id="bikeTools" hidden aria-label="腳踏車租借">
+  <button type="button" id="bikeToggle">下車步行</button>
+  <button type="button" id="bikeBtn">歸還腳踏車</button>
+</div>
+
 <!-- 漫遊介面 -->
 <section class="walkui" id="walkui" hidden aria-label="地面漫遊">
   <p class="walk-hint" id="walkHint">WASD 或方向鍵移動、空白鍵跳、按住 Shift 蹲下、L 開關手電筒、拖曳畫面環顧；點攤位招牌看介紹；按 Esc 或「鳥瞰」回到上空</p>
   <button type="button" class="walk-view" id="walkView" hidden>👀 切換視角</button>
   <button type="button" class="walk-exit" id="walkExit">✕ 鳥瞰</button>
-  <button type="button" class="walk-bike" id="bikeBtn" hidden>🚲 下車還車</button>
   <button type="button" class="walk-bike coa" id="coasterBtn" hidden>🎢 下車</button>
   <div class="actpad" aria-label="動作"><button type="button" id="actTorch" aria-label="手電筒（L 鍵）" aria-pressed="false">🔦</button><button type="button" id="actDance" aria-label="跳舞（G 鍵）">💃</button><button type="button" id="actJump" aria-label="跳躍（空白鍵）">⤴ 跳</button><button type="button" id="actCrouch" aria-label="蹲下（按住 Shift）">⤵ 蹲</button></div>
   <div class="dpad" aria-label="方向鍵">
@@ -212,6 +216,16 @@
 <dialog id="rulesDlg" class="dlg" aria-labelledby="rulesTitle">
   <div class="dlg-hd"><h2 id="rulesTitle">規則</h2><button type="button" class="x" data-close aria-label="關閉">✕</button></div>
   <div id="rulesBody"></div>
+</dialog>
+<dialog id="pirateDlg" aria-labelledby="pirateTitle">
+  <section class="pirate-controls">
+    <h2 id="pirateTitle">擺盪海盜船</h2>
+    <p id="pirateInfo"></p><p id="pirateStatus" role="status"></p>
+    <div><button class="btn" id="pirateStart">開始體驗</button>
+    <button class="btn" id="pirateStop" hidden>停止擺盪</button>
+    <button class="btn ghost" id="pirateExit">離開體驗</button></div>
+    <label><input type="checkbox" id="pirateReduced"> 減少動態</label>
+  </section>
 </dialog>
 <dialog id="hubDlg" class="dlg wide" aria-labelledby="hubTitle">
   <div class="dlg-hd"><h2 id="hubTitle">🎠 遊樂園總入口</h2><button type="button" class="x" data-close aria-label="關閉">✕</button></div>
@@ -309,6 +323,6 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
 <noscript><p class="noscript">這個網站需要開啟 JavaScript。</p></noscript>
-<script type="module" src="js/main.js?v=20261202a"></script>
+<script type="module" src="js/main.js?v=pirate1"></script>
 </body>
 </html>

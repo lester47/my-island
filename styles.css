@@ -25,6 +25,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--surface); padding: 10px 14px; border-radius: 10px; }
 .skip:focus { left: 8px; }
 
+body:has(#pirateDlg[open]) > :not(#stage, #pirateDlg),
+body:has(#pirateDlg[open]) #stage > :not(canvas) { display: none !important; }
+#pirateDlg { inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; background: transparent; color: var(--ink); }
+#pirateDlg::backdrop { background: transparent; }
+.pirate-controls { position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); border-radius: 14px; padding: 8px 16px; background: var(--surface); box-shadow: 0 2px 12px #0003; text-align: center; }
+.pirate-controls h2, .pirate-controls p { margin: 2px 0; }
+.pirate-controls h2 { font-size: 1.1rem; }
+.pirate-controls button, .pirate-controls label { min-height: 44px; }
+.pirate-controls label { display: inline-flex; align-items: center; }
+
 /* 3D 畫面 */
 .stage { position: fixed; inset: 0; }
 #gl { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
@@ -690,6 +700,9 @@ html[data-theme="deep"] .job-msg { background: #23402a; color: #bff0c6; } html[d
 
 /* 🚲 騎車中：下車還車按鈕 */
 .walk-bike { position: fixed; z-index: 22; top: 184px; right: 20px; min-height: 40px; border: 0; border-radius: 999px; padding: 0 14px; background: #3e9b4f; color: #fff; font-weight: 900; box-shadow: var(--shadow); }
+.bike-tools { position: fixed; top: 184px; right: 16px; display: flex; gap: 4px; z-index: 22; }
+.bike-tools button { min-height: 44px; border-radius: 12px; padding: 0 10px; background: var(--surface); border: 1px solid var(--line); }
+@media (max-width: 760px) { .bike-tools { top: 150px; right: 8px; } }
 .walk-bike[hidden] { display: none; }
 @media (max-width: 760px) { .walk-bike { top: 112px; left: 12px; right: auto; font-size: 13px; min-height: 36px; } }
 

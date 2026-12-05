@@ -9,6 +9,7 @@
 const TEACHER = [
   {
     h: '🎢 遊樂設施', items: [
+      { k: 'pirateShip', icon: '🏴‍☠️', name: '擺盪海盜船', d: '站在岸邊，看海盜船盪向天空', p: 'pirateShip' },
       { k: 'coaster', icon: '🎢', name: '鯉魚雲霄飛車', d: '繞五座島外緣上空，有大迴圈', p: 'coaster' },
       { k: 'ferris', icon: '🎡', name: '鯉魚摩天輪', d: '服務台島東南邊的海上平台', p: 'ferris' },
       { k: 'balloon', icon: '🎈', name: '彩虹熱氣球', d: '從服務台島西南邊的起降坪升空', p: 'balloon' },
@@ -45,7 +46,7 @@ const TEACHER = [
   },
 ];
 
-export function createHub({ C, $, esc, openDlg, acts }) {
+export function createHub({ C, $, esc, openDlg, acts, bikeBlocksFacility }) {
   const P = () => (C.economy && C.economy.prices) || {};
   const coin = (it) => {
     const pr = P(); if (!it.p || pr[it.p] == null) return '';
@@ -84,6 +85,7 @@ export function createHub({ C, $, esc, openDlg, acts }) {
     const tb = t.closest('[data-hub-tab]'); if (tb) { tab = tb.dataset.hubTab; render(); return; }
     const g = t.closest('[data-hub-game]'), h = t.closest('[data-hub]');
     if (!g && !h) return;
+    if (h?.dataset.hub !== 'bike' && bikeBlocksFacility()) { $('#hubDlg').close(); return; }
     $('#hubDlg').close();
     if (g) acts.game(+g.dataset.hubGame); else if (acts[h.dataset.hub]) acts[h.dataset.hub]();
   });
