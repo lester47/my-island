@@ -9,11 +9,12 @@ import { installGuard } from './guard.js?v=20261202a';
 import { hasBadWord, checkMessage } from './badwords.js?v=20261202a';
 import { REACTIONS, REACTION_IDS, playReaction } from './cats.js?v=20261202a';
 import { createCatNet, SEATS, REST, CALL, pad } from './catnet.js?v=20261202a';
-import { createWallet } from './wallet.js?v=20261202a';
+import { createWallet } from './wallet.js?v=pirate1';
 import { createJobs } from './jobs.js?v=20261202a';
 import { createCoinPlan } from './coinplan.js?v=20261202a';
 import { createWish } from './wish.js?v=20261202a';
-import { createHub } from './playhub.js?v=20261202a';
+import { createPirateShip, piratePose } from './pirate.js';
+import { createHub } from './playhub.js?v=pirate1';
 import { isOpen, nowMin, minsToClose, minsToOpen, hhmm, OPEN, CLOSE } from './hours.js?v=20261202a';
 
 const $ = (s) => document.querySelector(s);
@@ -702,12 +703,90 @@ function ringCardHTML() {
 }
 document.addEventListener('click', (e) => { const b = e.target instanceof Element && e.target.closest('[data-ring]'); if (!b) return; const d = b.closest('dialog'); if (d && d.open && d.id !== 'gameDlg') d.close(); openRing(); });
 // ------------------------------------------------------------------ 🎠 遊樂園總入口（服務台旁的牌子、工具列「玩什麼」）
+let pirate = null, pirateRun = null, pirateOpener = null;
+const pirateDlg = $('#pirateDlg');
+const pirateStatus = text => { if ($('#pirateStatus').textContent !== text) $('#pirateStatus').textContent = text; };
+const piratePrice = () => C?.economy?.prices?.pirateShip;
+function openPirate(opener) {
+  if (coasterLocked() || coaBusyRide()) { toast('請先結束目前搭乘的設施'); return; }
+  pirateOpener = opener;
+  $('#pirateInfo').textContent = `岸邊觀賞・每趟 24 秒・${piratePrice() ?? '—'} 枚鯉魚幣`;
+  $('#pirateReduced').checked = S.reduced;
+  $('#pirateStart').textContent = '開始體驗';
+  $('#pirateStart').disabled = !pirate || S.glLost;
+  pirateStatus(pirate && !S.glLost ? '已停靠' : '目前為文字介紹，3D 場景可用時才能開始。');
+  pirateDlg.showModal();
+}
+function endPirateRun() {
+  pirateRun = null;
+  pirate?.reset();
+  $('#pirateStart').hidden = false;
+  $('#pirateStop').hidden = true;
+  $('#pirateStart').textContent = '再玩一次';
+  pirateStatus('已停靠');
+}
+$('#pirateStart').onclick = () => {
+  if (pirateRun || !pirateDlg.open) return;
+  if (!pirate || S.glLost) { pirateStatus('3D 場景目前無法使用'); return; }
+  if (!meProfile()) { pirateStatus('請先加入市集，再使用錢包搭乘'); return; }
+  if (!WAL?.schoolReady) { pirateStatus('線上錢包尚未就緒，請稍後再試'); return; }
+  if (WAL.test) { pirateStatus('請先關閉老師免費測試模式，再付費搭乘'); return; }
+  const price = piratePrice();
+  if (!Number.isInteger(price) || price <= 0) { pirateStatus('票價尚未就緒'); return; }
+  const reason = WAL.pay(price,'pirateShip','搭乘擺盪海盜船','pirateShip');
+  if (reason) { pirateStatus(reason); return; }
+  pirateRun = { elapsed:0, last:performance.now(), stopped:null };
+  $('#pirateStart').hidden = true;
+  $('#pirateStop').hidden = false;
+  $('#pirateStop').disabled = false;
+  $('#pirateStop').focus();
+  pirateStatus('起擺');
+};
+function advancePirate(now) {
+  if (pirateRun.last != null) pirateRun.elapsed += Math.max(0,now-pirateRun.last)/1000;
+  pirateRun.last = now;
+}
+document.addEventListener('visibilitychange', () => {
+  if (!pirateRun) return;
+  if (document.hidden) { advancePirate(performance.now()); pirateRun.last=null; }
+  else pirateRun.last=performance.now();
+});
+$('#pirateStop').onclick = () => {
+  if (!pirateRun || pirateRun.stopped != null) return;
+  advancePirate(performance.now());
+  pirateRun.stopped=pirateRun.elapsed;
+  $('#pirateStop').disabled=true;
+  pirateStatus('回站中');
+};
+$('#pirateExit').onclick = () => pirateDlg.close();
+pirateDlg.addEventListener('keydown', e => e.stopPropagation());
+pirateDlg.addEventListener('close', () => {
+  endPirateRun();
+  if (pirateOpener === $('#gl')) pirateOpener.tabIndex=-1;
+  pirateOpener?.focus({preventScroll:true});
+});
+function pirateFrame(now) {
+  let angle=0;
+  if (pirateRun && !document.hidden) {
+    advancePirate(now);
+    const {elapsed,stopped}=pirateRun;
+    if (elapsed>=24 || (stopped!=null && elapsed-stopped>=4)) {
+      endPirateRun();
+      $('#pirateStart').focus();
+    } else {
+      angle=piratePose(elapsed,stopped);
+      pirateStatus(stopped!=null || elapsed>=16 ? '回站中' : elapsed<8 ? '起擺' : '擺盪中');
+    }
+  }
+  pirate.render($('#pirateReduced').checked ? 0 : angle, pirateDlg.firstElementChild.offsetHeight);
+}
 let HUB = null;
 function openHub(tab) {
   if (!C) return;
   if (!HUB) HUB = createHub({
     C, $, esc, openDlg,
     acts: {
+      pirateShip: () => openPirate($('#hubBtn')),
       game: (no) => openGame(no),
       ring: () => openRing(), paddle: () => openPaddle('lite'),
       coaster: () => openCoaster(), ferris: () => openFerris(), balloon: () => openBalloon(), boat: () => openBoat(), duck: () => openDuck(),
@@ -2577,6 +2656,7 @@ function onCanvasUp(e) {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   // 氣球彩蛋：點氣球就刺破（漫遊時也可以）；熱氣球刺不破
   ray.setFromCamera(ndc, W.camera);
+  if (pirate && ray.intersectObject(pirate.sign, true).length) { openPirate($('#gl')); return; }
   if (FX) { const bh = ray.intersectObjects(FX.balloons(), false)[0]; if (bh && FX.pop(bh.object)) { balloonPopped(); return; } }
   if (S.ferris) return;                           // 🎡 坐摩天輪時：拖曳是轉頭，不點選東西
   if (FER && ray.intersectObjects(FER.boothPick, false)[0]) { openShoot(); return; }   // 🎯 射氣球攤（鳥瞰、漫遊都點得到）
@@ -3765,6 +3845,7 @@ async function boot() {
       droneJob,
     });
     if (JOBS && NET) JOBS.attach(NET);
+    try { pirate = createPirateShip(W); } catch (err) { console.warn('海盜船場景載入失敗', err); }
   } catch (err) { console.warn(err); textOnly('3D 畫面載入失敗'); window.__ready = true; return; }
   if (S.quality === 'low') setQuality('low');
   buildTags();
@@ -3806,6 +3887,7 @@ async function boot() {
   function frame(now) {
     requestAnimationFrame(frame);   // 先排下一格：就算這一格出錯，畫面也不會整個停住
     if (S.glLost) return;
+    if ($('#pirateDlg').open && pirate) { clock.getDelta(); pirateFrame(now); if (NET) NET.tick(now); return; }
     // 全螢幕小遊戲打開時，後面的島看不到，不用畫（省下一半以上的負擔，特別是 3D 小遊戲）
     if (gameDlg && gameDlg.open) { clock.getDelta(); try { if (NET) NET.tick(now); } catch (e) { /* 連線問題不影響畫面 */ } return; }
     try { frameBody(now); errN = 0; } catch (err) {

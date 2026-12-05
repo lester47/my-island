@@ -75,6 +75,7 @@ export function createWallet({ cfg, onChange, toast }) {
   loadLocal();
 
   const api = {
+    get schoolReady() { return loaded && st.mode === 'school' && !!st.uid; },
     get mode() { return st.mode; },
     get admin() { return st.admin; },
     // 🧪 老師測試模式（名冊上的老師才有）：花費不扣錢、不受每日次數限制、打工沒有冷卻和每日上限。存檔的餘額不變。
