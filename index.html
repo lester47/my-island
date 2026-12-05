@@ -127,12 +127,16 @@
   </div>
 </section>
 
+<div class="bike-tools" id="bikeTools" hidden aria-label="腳踏車租借">
+  <button type="button" id="bikeToggle">下車步行</button>
+  <button type="button" id="bikeBtn">歸還腳踏車</button>
+</div>
+
 <!-- 漫遊介面 -->
 <section class="walkui" id="walkui" hidden aria-label="地面漫遊">
   <p class="walk-hint" id="walkHint">WASD 或方向鍵移動、空白鍵跳、按住 Shift 蹲下、L 開關手電筒、拖曳畫面環顧；點攤位招牌看介紹；按 Esc 或「鳥瞰」回到上空</p>
   <button type="button" class="walk-view" id="walkView" hidden>👀 切換視角</button>
   <button type="button" class="walk-exit" id="walkExit">✕ 鳥瞰</button>
-  <button type="button" class="walk-bike" id="bikeBtn" hidden>🚲 下車還車</button>
   <button type="button" class="walk-bike coa" id="coasterBtn" hidden>🎢 下車</button>
   <div class="actpad" aria-label="動作"><button type="button" id="actTorch" aria-label="手電筒（L 鍵）" aria-pressed="false">🔦</button><button type="button" id="actDance" aria-label="跳舞（G 鍵）">💃</button><button type="button" id="actJump" aria-label="跳躍（空白鍵）">⤴ 跳</button><button type="button" id="actCrouch" aria-label="蹲下（按住 Shift）">⤵ 蹲</button></div>
   <div class="dpad" aria-label="方向鍵">

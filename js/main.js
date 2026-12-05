@@ -624,6 +624,7 @@ function confirmPay(kind, price, label, go) {
   setTimeout(() => { const b = $('#payBody [data-pay="ok"]'); if (b) b.focus(); }, 50);
 }
 function openGame(no, paid) {
+  if (bikeBlocksFacility()) return;
   const st = stallByNo(+no); if (!st || !st.game || !st.game.ready) return;
   if (WAL && st.game.stamp !== false) {                  // 線上小遊戲每局付錢（創作小工具免費）
     const E = C.economy, key = 'game:' + st.no, why = WAL.canPay(E.prices.game, key, E.limits.game);
@@ -647,6 +648,7 @@ let extGame = false;
 const paddleDef = () => C.paddle || null;
 const keyboardOK = () => !(matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
 function openPaddle(kind = 'lite', paid) {
+  if (bikeBlocksFacility()) return;
   const P = paddleDef(); if (!P) return;
   const lite = kind !== '3d';
   if (!lite && !keyboardOK()) { toast('🌊 3D 寫實版要用電腦鍵盤才能玩；平板、手機請選「⛵ 輕量版」'); return; }
@@ -680,6 +682,7 @@ function paddleCardHTML() {
 //   畫面上有大按鈕和切換鈕，觸控也能玩；電腦可以用空白鍵／M 鍵
 const ringDef = () => C.ring || null;
 function openRing(paid) {
+  if (bikeBlocksFacility()) return;
   const R = ringDef(); if (!R) return;
   if (WAL) {
     const E = C.economy, why = WAL.canPay(E.prices.game, 'ring', E.limits.game);
@@ -708,6 +711,7 @@ const pirateDlg = $('#pirateDlg');
 const pirateStatus = text => { if ($('#pirateStatus').textContent !== text) $('#pirateStatus').textContent = text; };
 const piratePrice = () => C?.economy?.prices?.pirateShip;
 function openPirate(opener) {
+  if (bikeBlocksFacility()) return;
   if (coasterLocked() || coaBusyRide()) { toast('請先結束目前搭乘的設施'); return; }
   pirateOpener = opener;
   $('#pirateInfo').textContent = `岸邊觀賞・每趟 24 秒・${piratePrice() ?? '—'} 枚鯉魚幣`;
@@ -726,7 +730,7 @@ function endPirateRun() {
   pirateStatus('已停靠');
 }
 $('#pirateStart').onclick = () => {
-  if (pirateRun || !pirateDlg.open) return;
+  if (pirateRun || !pirateDlg.open || bikeBlocksFacility()) return;
   if (!pirate || S.glLost) { pirateStatus('3D 場景目前無法使用'); return; }
   if (!meProfile()) { pirateStatus('請先加入市集，再使用錢包搭乘'); return; }
   if (!WAL?.schoolReady) { pirateStatus('線上錢包尚未就緒，請稍後再試'); return; }
@@ -784,14 +788,18 @@ let HUB = null;
 function openHub(tab) {
   if (!C) return;
   if (!HUB) HUB = createHub({
-    C, $, esc, openDlg,
+    C, $, esc, openDlg, bikeBlocksFacility,
     acts: {
       pirateShip: () => openPirate($('#hubBtn')),
       game: (no) => openGame(no),
       ring: () => openRing(), paddle: () => openPaddle('lite'),
       coaster: () => openCoaster(), ferris: () => openFerris(), balloon: () => openBalloon(), boat: () => openBoat(), duck: () => openDuck(),
       fireworks: () => openFireworks(), drones: () => openDrones(), cats: () => openCats(), shoot: () => openShoot(),
-      bike: () => toast('🚲 按「🚶 漫遊」走到服務台旁的借車點（藍色腳踏車），走近就能借車'),
+      bike: () => {
+        if (!BK || coasterLocked() || stuckInAir() || coaBusyRide()) return;
+        enterWalk(BK.startSpot());
+        toast('🚲 服務台借車點：點車架借車，持有車輛時可按「歸還腳踏車」');
+      },
       fish: () => { goPier(); toast('🎣 點藍色「🎣 釣魚區」牌子，或用「🚶 漫遊」走過去就能拋竿'); },
       hide: () => { if (GM) openHideMenu(GM.startHide); },
       mayor: () => openMayor(), temple: () => openTemple(), jobs: () => openAgency(),
@@ -1041,6 +1049,7 @@ function showBoatPanel() {
   p.focus({ preventScroll: true });
 }
 function openBoat(opts = {}) {
+  if (bikeBlocksFacility()) return;
   if (!W || !L) { toast('鯉魚號只在 3D 畫面裡出現'); return; }
   closeBubble(); toggleSettings(false);
   if (S.walking && !exitWalk(true)) return;
@@ -1065,6 +1074,7 @@ function canBoardWalk() {
   return false;
 }
 function boardBoat() {
+  if (bikeBlocksFacility()) return;
   if (coasterLocked()) return;
   if (!W || !L) return;
   const why = boardCheck();
@@ -1107,6 +1117,7 @@ function showBalloonPanel() {
   p.focus({ preventScroll: true });
 }
 function openBalloon(opts = {}) {
+  if (bikeBlocksFacility()) return;
   if (!W || !BAL) { toast('熱氣球只在 3D 畫面裡出現'); return; }
   closeBubble(); toggleSettings(false);
   if (S.walking && !exitWalk(true)) return;
@@ -1137,9 +1148,9 @@ function balloonGate(from, x, z) {
   return true;
 }
 function boardBalloon() {
+  if (bikeBlocksFacility()) return;
   if (coasterLocked()) return;
   if (!W || !BAL) return;
-  if (S.bike) dismountBike();
   const why = balloonCheck();
   if (why) { toast('⛔ ' + why); return; }
   closePanel(false);
@@ -1186,6 +1197,7 @@ function refreshFerrisPanel(now) {
   if (b && b.textContent !== l) b.textContent = l;
 }
 function openFerris() {
+  if (bikeBlocksFacility()) return;
   if (!W || !FER) { toast('摩天輪只在 3D 畫面裡出現'); return; }
   if (S.ferris) return;
   closeBubble(); toggleSettings(false);
@@ -1211,6 +1223,7 @@ function templePanelHTML() {
     <div class="p-sec"><h3>怎麼玩</h3><ul class="boat-how"><li>🙏 <b>拿香拜拜</b>：點香 → 面向土地公拜三拜（心裡說自己的名字和想祈求的事）→ 把香插進廟埕中間的天公爐，香會冒煙。</li><li>🌙 <b>擲筊</b>：心裡想好一個問題，把兩個筊杯丟下去：<br>・一平一凸＝<b>聖筊</b>（土地公同意）<br>・兩個平面朝上＝<b>笑筊</b>（土地公笑笑，再想清楚問）<br>・兩個凸面朝上＝<b>陰筊</b>（不同意）<br>連續三個聖筊最靈驗！</li><li>漫遊時從服務台島西南邊的紅色欄杆木棧道走過去，穿過「福德祠」牌樓就是廟埕。廟公站在天公爐旁邊。</li><li>免費體驗；擲筊結果是隨機的，好玩就好，不要太當真喔。</li></ul></div>`;
 }
 function showTemplePanel() {
+  if (bikeBlocksFacility()) return;
   if (!TPL) return;
   const p = $('#panel'); p.innerHTML = templePanelHTML(); p.hidden = false; S.open = 'temple';
   p.querySelector('[data-panel-close]').onclick = () => closePanel(!S.walking);
@@ -1220,6 +1233,7 @@ function showTemplePanel() {
   p.focus({ preventScroll: true });
 }
 function openTemple() {
+  if (bikeBlocksFacility()) return;
   if (!W || !TPL) { toast('福德祠只在 3D 畫面裡出現'); return; }
   if (coasterLocked()) return;
   closeBubble(); toggleSettings(false);
@@ -1256,6 +1270,7 @@ function tplDlg(html) {
 }
 // 🙏 拿香拜拜：點香 → 拜三拜 → 插香
 function openPray() {
+  if (bikeBlocksFacility()) return;
   if (!TPL) return;
   let step = 0, bows = 0;
   const draw = () => {
@@ -1280,6 +1295,7 @@ function openPray() {
 // 🌙 擲筊：一平一凸＝聖筊（50%）、兩平＝笑筊（25%）、兩凸＝陰筊（25%）；記錄連續幾個聖筊
 let jiaoRun = 0;
 function openJiaobei() {
+  if (bikeBlocksFacility()) return;
   if (!TPL) return;
   const RES = { sheng: ['聖筊', '一平一凸：土地公同意！', '#2e9e3a'], xiao: ['笑筊', '兩個平面朝上：土地公笑笑，可能問題不清楚，再想想怎麼問。', '#e08a00'], yin: ['陰筊', '兩個凸面朝上：土地公不同意，或時機還沒到。', '#7a3aa8'] };
   const block = (face) => `<span class="jiao ${face}" aria-label="${face === 'flat' ? '平面朝上' : '凸面朝上'}"></span>`;
@@ -1312,12 +1328,15 @@ function openJiaobei() {
 }
 // 🎯 射氣球：服務台島上的攤子（免費小遊戲，不發鯉魚幣）
 async function openShoot() {
+  if (bikeBlocksFacility()) return;
   if (S.ferris) return;
   try { if (!SHOOT) { const { createShoot } = await import('./shoot.js?v=20261202a'); SHOOT = createShoot({ toast }); } } catch (e) { console.warn('射氣球載入失敗', e); toast('射氣球載入失敗，請重新整理'); return; }
+  if (bikeBlocksFacility()) return;
   closeBubble(); SHOOT.open();
 }
 // 按「坐摩天輪」：有車廂停在地面就上車；沒有就掛號（再按一次取消）
 function rideFerris() {
+  if (bikeBlocksFacility()) return;
   if (!W || !FER || S.ferris) return;
   if (ferQ) { cancelFerQ(); return; }
   if (coasterLocked()) return;
@@ -1338,6 +1357,7 @@ function renderFerQ() {
 }
 let ferQT = 0;
 function ferrisTick(now) {
+  if (rentalColor) return;
   if (!FER || now - ferQT < 300) return; ferQT = now;
   refreshFerrisPanel(now); ferRideChip();
   // 漫遊時自己走進門開著的鯉魚車廂：自動坐好出發
@@ -1366,10 +1386,10 @@ function ferrisGate(from, x, z) {
 }
 // 坐進「停在地面」的那個車廂
 function boardFerris(walked = false) {
+  if (bikeBlocksFacility()) return;
   if (!W || !FER || S.ferris) return;
   const s = FER.status(); if (!s.dwell) { toast('⛔ 車廂還沒停到地面，請先掛號'); return; }
   if (coasterLocked()) return;
-  if (S.bike) dismountBike();
   if (S.walking && !exitWalk(true)) return;
   if (S.tour) endTour(false);
   if (WAL) { const bad = WAL.pay(ferrisPrice(), 'ferris', '坐摩天輪'); if (bad) { toast('⛔ ' + bad); return; } }
@@ -1445,6 +1465,7 @@ function showDuckPanel() {
   p.focus({ preventScroll: true });
 }
 function openDuck(opts = {}) {
+  if (bikeBlocksFacility()) return;
   if (!W || !DUCK) { toast('鴨子船只在 3D 畫面裡出現'); return; }
   closeBubble(); toggleSettings(false);
   if (S.walking && !exitWalk(true)) return;
@@ -1475,9 +1496,9 @@ function duckGate(from, x, z) {
   return true;
 }
 function boardDuck() {
+  if (bikeBlocksFacility()) return;
   if (coasterLocked()) return;
   if (!W || !DUCK) return;
-  if (S.bike) dismountBike();
   const why = duckCheck();
   if (why) { toast('⛔ ' + why); return; }
   closePanel(false);
@@ -1536,6 +1557,7 @@ function showCoasterPanel() {
   p.focus({ preventScroll: true });
 }
 function openCoaster(opts = {}) {
+  if (bikeBlocksFacility()) return;
   if (!W || !COA) { toast('雲霄飛車只在 3D 畫面裡出現'); return; }
   closeBubble(); toggleSettings(false);
   if (S.walking && !exitWalk(true)) return;
@@ -1568,6 +1590,7 @@ function coaBtnLabel() {
 function coaBusyRide() { const w = S.walking ? whereAmI() : ''; return /船上|熱氣球上/.test(w) ? w : ''; }
 function coaTaken() { const t = new Set(); if (PL) for (const id of ONLINE.keys()) { const r = COA.riderSpot(PL.posOf(id), id); if (r) t.add(r.seat); } return t; }
 function coasterAct() {
+  if (bikeBlocksFacility()) return;
   if (!W || !COA) return;
   CSND.unlock();                                            // 趁這次點擊先打開聲音（掛號後自動上車時沒有點擊，瀏覽器會擋聲音）
   if (S.coaster) { toast('🎢 你已經在車上了，回到車站會自動下車'); return; }
@@ -1610,12 +1633,14 @@ function renderSeat(full) {
   });
 }
 function openSeatPicker(mode) {
+  if (bikeBlocksFacility()) return;
   seatMode = mode;
   seatPick = mode === 'change' ? coaQ.seat : (() => { const v = store.get('coaSeat', null); return Number.isInteger(v) ? v : null; })();
   openDlg('#seatDlg'); renderSeat(true);
   clearInterval(seatTimer); seatTimer = setInterval(() => { if (!$('#seatDlg').open) { clearInterval(seatTimer); return; } renderSeat(); }, 1000);
 }
 function seatDone(seat) {
+  if (bikeBlocksFacility()) return;
   if (seat != null) store.set('coaSeat', seat);
   $('#seatDlg').close();
   if (S.coaster) return;
@@ -1659,7 +1684,7 @@ function coasterQueueTick(now) {
     else if (d > 9) coaNear = false;
   }
   renderCoaQ();
-  if (!coaQ) return;
+  if (!coaQ || rentalColor) return;
   if (S.coaster) { cancelCoaQ(true); return; }
   if (!open) return;
   const r = coaBusyRide(); if (r) { cancelCoaQ(true); toast(`🎫 雲霄飛車到站了，可是你在${r}，掛號先取消囉`); return; }
@@ -1673,12 +1698,12 @@ function coasterQueueTick(now) {
 }
 $('#coaQChip').addEventListener('click', () => { if (coaQ) openSeatPicker('change'); });
 function boardCoaster(ok, want = null) {
+  if (bikeBlocksFacility()) return;
   if (!W || !COA) return;
   if (S.coaster) { toast('🎢 你已經在車上了'); return; }
   if (ok !== true) { coasterAct(); return; }                // 從別的地方叫（例如測試）：一樣先選座位
   const why = coasterCheck(); if (why) { toast('⛔ ' + why); return; }
   if (WAL) { const bad = WAL.pay(ECO().prices.coaster, 'coaster', '坐雲霄飛車', 'coaster'); if (bad) { toast('⛔ ' + bad); return; } }
-  if (S.bike) dismountBike(true);
   closePanel(false);
   // 座位：先坐自己選的；被別人坐走了就換最近的空位（同一節優先）；沒選就用自己的編號算，被坐了往後找
   const taken = coaTaken();
@@ -1818,7 +1843,8 @@ function bikeCheck() {
 function rentBike(ok) {
   if (coasterLocked()) return;
   if (!W || !BK) return;
-  if (S.bike) { toast('🚲 你已經在騎車了，按「下車還車」就能還車'); return; }
+  if (rentalColor) { toast('你已經借車，可以繼續騎或按「歸還腳踏車」'); return; }
+  if (ferQ || coaQ || S.taking || CR.myCat || HM?.inRound() || GM?.hiding() || JOBS?.active) { toast('請先結束目前的活動或取消排隊，再借車'); return; }
   if (S.walking && !BK.near(CAM.walk.pos)) { toast('🚲 走到服務台旁的「借車點」再點車架借車'); return; }
   if (S.walking && (BAL && BAL.inBasket(CAM.walk.pos) || DUCK && DUCK.inBoat(CAM.walk.pos) || W.onBoat && W.onBoat(CAM.walk.pos.x, CAM.walk.pos.z))) return;
   const why = bikeCheck(); if (why) { toast('⛔ ' + why); return; }
@@ -1826,24 +1852,53 @@ function rentBike(ok) {
   if (WAL) { const E = ECO(); const bad = WAL.pay(E.prices.bike, 'bike', '借腳踏車', 'bike'); if (bad) { toast('⛔ ' + bad); return; } }
   if (!S.walking) enterWalk(BK.startSpot());
   const colors = BK.colors, color = colors[Math.floor(Math.random() * colors.length)];
+  rentalColor = color;
+  store.set('bikeRental',color);
   mountBike(color);
-  toast(`🚲 借到腳踏車了${WAL ? `（付 ${ECO().prices.bike} 枚）` : ''}！沿著藍色「自行車道」路牌騎，可以騎上五座橋；按「🚲 下車還車」就還車`);
+  toast(`🚲 借到腳踏車了${WAL ? `（付 ${ECO().prices.bike} 枚）` : ''}！沿著藍色「自行車道」路牌騎，可以騎上五座橋；可先下車步行，或按「歸還腳踏車」結束租借`);
 }
 function mountBike(color) {
   S.bike = color; CAM.walk.speedMul = BIKE_MOD ? BIKE_MOD.BIKE_SPEED : 2;
   const id = myPlayerId(); if (id) PL.setRide(id, color);
   if (NET && NET.setFx) NET.setFx({ ride: color });
-  $('#bikeBtn').hidden = false;
+  syncBikeButtons();
 }
 function dismountBike(quiet) {
   if (!S.bike) return;
   S.bike = null; if (CAM) CAM.walk.speedMul = 1;
   const id = myPlayerId(); if (id && PL) PL.setRide(id, null);
   if (NET && NET.setFx) NET.setFx({ ride: '' });
-  $('#bikeBtn').hidden = true;
-  if (!quiet) toast('🚲 下車了，腳踏車自動騎回借車點');
+  syncBikeButtons();
+  if (!quiet) toast('已下車，腳踏車仍在租借中');
 }
-$('#bikeBtn').addEventListener('click', () => dismountBike());
+let rentalColor = store.get('bikeRental',null);
+const bikeNotice = '請先歸還腳踏車，再使用其他設施';
+let lastBikeBoundary = -Infinity;
+function bikeBlocksFacility(boundary=false) {
+  if (!rentalColor) return false;
+  const now=performance.now();
+  if (!boundary || now-lastBikeBoundary>1800) toast(bikeNotice);
+  if (boundary) lastBikeBoundary=now;
+  return true;
+}
+function syncBikeButtons() {
+  $('#bikeTools').hidden = !rentalColor;
+  $('#bikeToggle').hidden = !S.walking;
+  $('#bikeToggle').textContent = S.bike ? '下車步行' : '繼續騎車';
+}
+$('#bikeToggle').onclick = () => {
+  if (!rentalColor || !S.walking) return;
+  if (S.bike) dismountBike(); else mountBike(rentalColor);
+};
+$('#bikeBtn').onclick = () => {
+  if (!rentalColor) return;
+  dismountBike(true);
+  rentalColor=null;
+  store.set('bikeRental',null);
+  syncBikeButtons();
+  toast('已歸還腳踏車');
+};
+syncBikeButtons();
 // 騎車不能上船、熱氣球、鴨子船：要先下車
 // 市長任務看板：大空地都被佔走時，自己在服務台島上掃一圈，找一個不在車道上、不擋橋頭和棧道、旁邊夠空的位置
 function boardSpotScan() {
@@ -1877,9 +1932,11 @@ function boothSpotScan(near) {
 // 島上的設施位置（掩體、裝飾要讓開）
 function facilityPts() { return [...(BK && BK.avoid || []), ...(DR && DR.avoid || []), ...(SHOP && SHOP.avoid || []), ...(MY && MY.avoid || []), ...(FER && FER.boothPos ? [FER.boothPos()] : [])]; }
 function bikeGate(from, x, z) {
-  if (!S.bike) return true;
+  if (!rentalColor) return true;
+  const enteringWater = W.wetAt?.(x,z) && !W.wetAt(from.x,from.z);
+  const cabin = FER && !FER.inCab(from) && FER.inCab({x,y:from.y,z});
   const ride = (W.onBoat && W.onBoat(x, z) && !(W.onBoat(from.x, from.z))) || (DUCK && DUCK.floorAt(x, z) != null && !DUCK.inBoat(from)) || (BAL && BAL.floorAt(x, z) != null && !BAL.inBasket(from));
-  if (ride) { blockToast('🚲 腳踏車不能騎上船或熱氣球，請先按「下車還車」'); return false; }
+  if (ride || enteringWater || cabin) return !bikeBlocksFacility(true);
   return true;
 }
 // 其他登入者的車（market/fx）
@@ -1930,6 +1987,7 @@ function shopHTML() {
     <ol class="ag-list">${Object.entries(STY.DANCES).map(([k, d], i) => { const on = (c.dk || 's') === k; return `<li class="ag-job"><span class="ag-no">${i + 1}</span><span class="ic" aria-hidden="true">${d.icon}</span><div class="ag-main"><b>${esc(d.name)}</b><small>${on ? '✅ 按 💃 會跳這支｜' : ''}${esc(d.tip)}</small></div><div class="ag-side"><button type="button" class="btn ${on ? 'ghost' : ''}" data-dance="${k}">跳跳看</button></div></li>`; }).join('')}</ol>`;
 }
 function openShop() {
+  if (bikeBlocksFacility()) return;
   if (!STY) return;
   closePanel(false);
   $('#shopBody').innerHTML = shopHTML();
@@ -2016,6 +2074,7 @@ function mayorHTML() {
     ${lampsOnline ? '' : '<p class="foot">（還沒連上市集伺服器：你蓋的路燈先只有這台裝置看得到）</p>'}`;
 }
 function openMayor() {
+  if (bikeBlocksFacility()) return;
   if (!MY) return;
   closePanel(false);
   $('#mayorBody').innerHTML = mayorHTML();
@@ -2028,6 +2087,7 @@ function openMayor() {
   if (!$('#mayorDlg').open) openDlg('#mayorDlg');
 }
 function startMayorPick() {
+  if (bikeBlocksFacility()) return;
   if (coasterLocked()) return;
   if (S.walking && !exitWalk(true)) return;
   closePanel(false); closePhotoBar();
@@ -2191,6 +2251,7 @@ $('#actTorch').addEventListener('click', () => toggleTorch());
 const fwPrice = (show) => { const P = (C.economy || {}).prices || {}; return show ? (P.fireworkShow ?? 40) : (P.firework ?? 10); };
 let fwLast = 0;
 function openFireworks() {
+  if (bikeBlocksFacility()) return;
   if (!FW) { toast('🎆 煙火需要 3D 畫面'); return; }
   const night = W.state.n > .5;
   $('#fwBody').innerHTML = `<p style="margin:0 0 4px;line-height:1.6">煙火船停在<b>市集北邊的外海（鯉魚山後面）</b>。選一種花樣，付${WAL ? '鯉魚幣' : ''}就會點火升空，<b>全市集的人都看得到</b>！</p>
@@ -2203,6 +2264,7 @@ function openFireworks() {
 }
 function fwName(k) { return k === 'show' ? '連發煙火秀' : ((FW && FW.kinds.find((x) => x.id === k)) || {}).name || '煙火'; }
 function launchFirework(k) {
+  if (bikeBlocksFacility()) return;
   if (!FW) return;
   if (performance.now() - fwLast < 1500) { toast('🎆 慢一點，上一發還在點火～'); return; }
   const show = k === 'show', price = fwPrice(show);
@@ -2238,6 +2300,7 @@ $('#fwBtn').addEventListener('click', openFireworks);
 // ---------------------------------------------------------------- 🚁 無人機
 const drPrice = (show) => { const P = (C.economy || {}).prices || {}; return show ? (P.droneShow ?? 30) : (P.drone ?? 15); };
 function openDrones() {
+  if (bikeBlocksFacility()) return;
   if (!DR) { toast('🚁 無人機需要 3D 畫面'); return; }
   const night = W.state.n > .5, flying = DR.pilot.on;
   $('#drBody').innerHTML = `<div class="dr-cards">
@@ -2250,6 +2313,7 @@ function openDrones() {
 }
 $('#drBtn').addEventListener('click', openDrones);
 function droneShow() {
+  if (bikeBlocksFacility()) return;
   if (!DR) return;
   const price = drPrice(true);
   if (DR.showing && DR.showing()) { toast('✨ 燈光秀正在進行中，看北邊的天空！結束後再開下一場'); return; }   // 先檢查再收錢
@@ -2263,6 +2327,7 @@ function droneShow() {
 }
 // 遙控：opts.mission → 打工送貨（免費）
 function startDronePilot(o = {}) {
+  if (bikeBlocksFacility()) return;
   if (!DR || DR.pilot.on) return false;
   if (coasterLocked()) return false;
   if (S.walking && !exitWalk(true)) return false;
@@ -2334,6 +2399,7 @@ const droneJob = {
   stop() { if (DR && DR.pilot.on) DR.pilot.stop('job'); },
 };
 function openPhone() {
+  if (bikeBlocksFacility()) return;
   if (!PH) { toast('📞 電話還沒準備好，等一下再試'); return; }
   if (!meProfile()) { toast('📞 先按「👤 加入」取暱稱，才能打電話'); return; }
   PH.refresh();
@@ -2592,6 +2658,7 @@ function placeTags() {
 
 // ------------------------------------------------------------------ 對話泡泡（居民、動物）
 function openBubble(o) {
+  if (o.cat && bikeBlocksFacility()) return;
   closeBubble();
   S.bubble = { o, line: 0 };
   if (o.agent) o.agent.talking = true; if (o.animal) o.animal.talking = true;
@@ -2657,7 +2724,7 @@ function onCanvasUp(e) {
   // 氣球彩蛋：點氣球就刺破（漫遊時也可以）；熱氣球刺不破
   ray.setFromCamera(ndc, W.camera);
   if (pirate && ray.intersectObject(pirate.sign, true).length) { openPirate($('#gl')); return; }
-  if (FX) { const bh = ray.intersectObjects(FX.balloons(), false)[0]; if (bh && FX.pop(bh.object)) { balloonPopped(); return; } }
+  if (FX) { const bh = ray.intersectObjects(FX.balloons(), false)[0]; if (bh && bikeBlocksFacility()) return; if (bh && FX.pop(bh.object)) { balloonPopped(); return; } }
   if (S.ferris) return;                           // 🎡 坐摩天輪時：拖曳是轉頭，不點選東西
   if (FER && ray.intersectObjects(FER.boothPick, false)[0]) { openShoot(); return; }   // 🎯 射氣球攤（鳥瞰、漫遊都點得到）
   if (TPL && !S.walking && ray.intersectObjects(TPL.pick, false)[0]) { openTemple(); return; }   // 🏛️ 福德祠（鳥瞰時點廟：鏡頭飛過去）
@@ -2690,7 +2757,7 @@ function onCanvasUp(e) {
     }
     pick = best;
   }
-  if (pick && pick.shell) { if (performance.now() >= pick.shell.hiddenUntil) { pick.shell.hiddenUntil = performance.now() + 20000; S.bag.shell = (S.bag.shell || 0) + 1; saveBag(); toast('🐚 撿到一個貝殼！+1'); } return; }
+  if (pick && pick.shell) { if (bikeBlocksFacility()) return; if (performance.now() >= pick.shell.hiddenUntil) { pick.shell.hiddenUntil = performance.now() + 20000; S.bag.shell = (S.bag.shell || 0) + 1; saveBag(); toast('🐚 撿到一個貝殼！+1'); } return; }
   if (pick && pick.cat && S.bubble && S.bubble.o.cat === pick.cat) { petCat(pick.cat); return; }   // 再點一次貓＝摸一下
   if (pick) { openBubble(pick); return; }
   // 攤位立牌：點牌子直接打開那一攤的攤位卡
@@ -2760,6 +2827,7 @@ function catCardHTML(d) {
     <button type="button" class="btn ${got ? 'ghost' : ''}" data-cat="${d.id}">${got ? '🖐 再去擼一次' : '🔍 去找牠'}</button></div>`;
 }
 function openCats() {
+  if (bikeBlocksFacility()) return;
   const n = S.petted.length, tot = (C.cats || []).length;
   $('#catBody').innerHTML = `<p style="margin:0 0 12px">每座島都住著一隻貓。找到牠、擼擼牠，就能收進圖鑑！目前 <b>${n}/${tot}</b>${n === tot ? '　🎉 全部收集完成！' : ''}</p>
     <div class="catgrid">${(C.cats || []).map(catCardHTML).join('')}</div>
@@ -2772,6 +2840,7 @@ function openCats() {
 }
 // 鏡頭靠近貓
 function focusCat(c) {
+  if (bikeBlocksFacility()) return;
   closePhotoBar();
   if (!CAM || S.walking) return;
   if (S.tour) endTour(false);
@@ -2836,6 +2905,7 @@ function myHeadTop() {
   return new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y - .02, (b.min.z + b.max.z) / 2);
 }
 function catHead(c) {
+  if (bikeBlocksFacility()) return;
   if (c.onHead) { K.offHead(c); setCatSay(`${c.data.name}輕輕跳下來了～`); updateCatBubble(); return; }
   const st = CR.status(c.data.id);
   if (!S.walking) { toast('🚶 先按「漫遊」走到貓旁邊，才能把牠抱到頭上'); return; }
@@ -2880,6 +2950,7 @@ function renderTicketChip() {
 $('#ticketChip').addEventListener('click', () => { if (CR.myCat) goCat(CR.myCat); });
 const BURST = 6, BURST_MS = 3000;     // 3 秒內摸 6 下以上＝太用力、在欺負貓
 function petCat(c) {
+  if (bikeBlocksFacility()) return;
   SND.unlock();
   const id = c.data.id, name = c.data.name;
   const st = CR.status(id);
@@ -3098,6 +3169,7 @@ function agencyHTML() {
     <ol class="ag-rules"><li>一次只能做 1 份工作；做到一半可以按「放棄」，但拿不到錢。</li><li>${E.jobs.some((j) => j.cool > 0) ? '有些工作做完要休息一下（上面寫的分鐘數）才能再接同一份。' : '做完馬上可以再接，想做幾次都可以。'}</li><li>${E.dailyJob > 0 ? `每天打工最多賺 ${E.dailyJob} 枚（${E.jobs.length} 份全做一輪是 ${all} 枚），` : `打工次數不限（${E.jobs.length} 份全做一輪是 ${all} 枚），`}錢包最多放 ${E.cap} 枚。</li><li>同一份工作同時最多 3 個人做，滿了就先接別的。</li><li>打工賺的錢跟每天發的錢一樣，當天結束歸零。</li></ol>`;
 }
 function openAgency() {
+  if (bikeBlocksFacility()) return;
   if (S.walking && !exitWalk(true)) return;
   closePanel(false); closePhotoBar();
   $('#agencyBody').innerHTML = agencyHTML();
@@ -3207,7 +3279,7 @@ function rideCheck(kind) {
   const E = ECO(); return WAL.canPay(E.prices[kind], kind, E.limits[kind]);
 }
 function rideTick() {
-  if (!WAL || !W) return;
+  if (rentalColor || !WAL || !W) return;
   const inDuck0 = S.walking && DUCK && DUCK.inBoat(CAM.walk.pos);
   const onBoat = !inDuck0 && S.walking && W.onBoat && W.onBoat(CAM.walk.pos.x, CAM.walk.pos.z), inBal = S.walking && BAL && BAL.inBasket(CAM.walk.pos), inDuck = S.walking && DUCK && DUCK.inBoat(CAM.walk.pos);
   // 開船（離開碼頭）的那一刻還在船上才收錢：在碼頭不小心走上船、又走下來，不會被扣錢
@@ -3262,7 +3334,7 @@ function enterWalk(at) {
   if (S.ferris) { coasterLocked(); return; }                            // 🎡 坐摩天輪中：回到地面才會自動下車
   if (S.coaster) { if (coasterLocked()) return; leaveCoaster(true); }   // 停站中要去別的地方：先下車
   if (!W) return; closePhotoBar(); if (S.mayorPick) endMayorPick(); closeBubble(); closePanel(false); if (S.tour) endTour(false);
-  S.walking = true; document.body.classList.add('walking'); $('#walkui').hidden = false; $('#walkBtn').classList.add('on');
+  S.walking = true; syncBikeButtons(); document.body.classList.add('walking'); $('#walkui').hidden = false; $('#walkBtn').classList.add('on');
   // 已加入市集：從自己的人物所在位置出發，預設第三人稱看得到自己
   let mine = PL && PL.me() ? PL.spawnFor() : null;
   if (mine && W.ground(mine.pos.x, mine.pos.z) == null) { const g = W.nearestGround(mine.pos.x, mine.pos.z, 6); mine = g ? { pos: new THREE.Vector3(g.x, g.y, g.z), yaw: mine.yaw } : startSpot(); }   // 人物在海上（例如船開走了）就回到陸地
@@ -3290,7 +3362,7 @@ function exitWalk(instant) {
   if (stuckInAir()) { const s = BAL.status(); toast(`🎈 熱氣球還在天上，不能下來喔！約 ${s.eta} 秒後降落，再從籃子的門走出來`); return false; }
   dismountBike(true);
   if (S.coaster) { leaveCoaster(true); const m0 = PL && PL.me(), e = COA.station.exit; if (m0) m0.pos.set(e.x, GH, e.z); }
-  if (HM && HM.inRound() && ['hiding', 'seeking'].includes(HM.phase())) toast('躲貓貓進行中：鳥瞰看不到其他玩家，要找人或躲藏請回到地面漫遊'); S.walking = false; document.body.classList.remove('walking'); $('#walkui').hidden = true; $('#walkBtn').classList.remove('on');
+  if (HM && HM.inRound() && ['hiding', 'seeking'].includes(HM.phase())) toast('躲貓貓進行中：鳥瞰看不到其他玩家，要找人或躲藏請回到地面漫遊'); S.walking = false; syncBikeButtons(); document.body.classList.remove('walking'); $('#walkui').hidden = true; $('#walkBtn').classList.remove('on');
   for (const k in CAM.walk.keys) CAM.walk.keys[k] = false; for (const k in CAM.walk.pad) CAM.walk.pad[k] = false;
   if (GM) GM.onExitWalk(); $('#fishUI').hidden = true;
   CAM.exitWalk(); if (instant) { CAM.setHome(true); CAM.S.busy = null; CAM.controls.enabled = true; }
@@ -3376,7 +3448,10 @@ function openRules(kind, onStart) {
 }
 // 躲貓貓選單：規則＋單人玩＋多人玩（登入且連上線才有多人）
 let HM = null, hideSolo = null;
-function openHideMenu(solo) { hideSolo = solo; renderHideMenu(); openDlg('#hideDlg'); }
+function openHideMenu(solo) {
+  if (bikeBlocksFacility()) return;
+  hideSolo = solo; renderHideMenu(); openDlg('#hideDlg');
+}
 function renderHideMenu() {
   const R = (C.games || {}).hide, MR = (C.games || {}).hideMP;
   const ph = HM ? HM.phase() : 'none', inR = HM && HM.inRound();
@@ -3400,6 +3475,7 @@ function renderHideMenu() {
 $('#hideBody').addEventListener('click', async (e) => {
   const b = e.target instanceof Element && e.target.closest('[data-mp]'); if (!b) return;
   const k = b.dataset.mp;
+  if (k !== 'leave' && bikeBlocksFacility()) return;
   if (k === 'solo') { $('#hideDlg').close(); if (typeof hideSolo === 'function') hideSolo(); else if (GM) GM.startHide(); return; }
   if (!HM) return;
   if (k === 'open') { await HM.open(); }
@@ -3779,7 +3855,7 @@ async function boot() {
       BIKE_MOD = await import('./bike.js?v=20261202a');
       const rs = FX.freeSpot('center', 1.3, 1.7);
       BK = BIKE_MOD.createBikes(W, { spot: rs ? { x: rs.x, z: rs.z, face: rs.face } : null, islandName: (id) => (islandById(id) || {}).name || id, low: mobile || S.quality === 'low' });
-      W.gates = [...(W.gates || []), bikeGate];
+      W.gates = [bikeGate, ...(W.gates || [])];
     } catch (e) { console.warn('腳踏車載入失敗', e); BK = null; }
     // 🎯 射氣球攤（老師交代）：放在「市長任務看板」原本那塊空地附近，整個攤子在馬路外面、不壓到腳踏車；看板另外找地方
     if (FER) {
@@ -3810,7 +3886,7 @@ async function boot() {
     });
     FA = createFauna(W, { H: GROUND_H, rng: (await import('./kit.js?v=20261202a')).rng });
     IA = createInteract(W, C, GROUND_H, {
-      toast, carp: L.carp,
+      toast, bikeBlocksFacility, carp: L.carp,
       toastIf: (m) => { if (!S.intro) toast(m); },
       toastNear: (I, m) => { if (W.camera.position.distanceTo(I.pos) < 22) toast(m); },
       openStalls: (id) => openIsland(id),
@@ -3825,7 +3901,7 @@ async function boot() {
       W.surfaces.push((x, z) => { const dx = x - I.pos.x, dz = z - I.pos.z, u = dx * c + dz * sn; if (u < r0 || u > r1) return null; return Math.abs(-dx * sn + dz * c) < .6 ? GH : null; });
     }
     GM = createGames(W, C, GROUND_H, {
-      toast, store, enterWalk: (at) => enterWalk(at || startSpot()), isWalking: () => S.walking,
+      toast, store, bikeBlocksFacility, hasRental: () => !!rentalColor, enterWalk: (at) => enterWalk(at || startSpot()), isWalking: () => S.walking,
       walkPos: () => (S.walking ? CAM.walk.pos : null),
       freeSpot: (id) => FX.freeSpot(id, .6, .9),
       booths: () => SG.signs.map((s) => s.g),
@@ -3835,6 +3911,7 @@ async function boot() {
       openFishLog, openRules, openHideMenu, openHub: () => openHub(),
     });
     if (WAL) JOBS = createJobs({
+      bikeBlocksFacility,
       C, W, K, wallet: WAL, toast, esc, THREE, onChange: () => walletChanged(),
       islandName: (id) => (islandById(id) || {}).name || id,
       openIsland: (id) => { if (S.walking && !exitWalk(true)) return; openIsland(id); },

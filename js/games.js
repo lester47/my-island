@@ -101,13 +101,14 @@ export function createGames(W, content, H, api) {
   function refreshLog() { const L = logGet(), n = FISH.filter((f) => L[f.id]).length; uiLog.textContent = `📖 圖鑑 ${n}/${FISH.length}`; }
   let fish = null;   // { s, state: 'idle'|'wait'|'bite'|'done', t, biteAt }
   function goFish(s) {
+    if (api.bikeBlocksFacility()) return;
     const stand = s.pos.clone(); const h = W.ground(stand.x, stand.z); if (h != null) stand.y = h;
     api.enterWalk({ pos: stand, yaw: Math.atan2(s.dir.x, s.dir.z) });
     api.toast(`🎣 來到${s.name}！按「拋竿」開始釣魚`);
   }
   function setState(st, txt, btn) { fish.state = st; uiTxt.textContent = txt; uiBtn.textContent = btn; uiBtn.dataset.state = st; }
   uiBtn.addEventListener('click', () => {
-    if (!fish) return;
+    if (!fish || api.bikeBlocksFacility()) return;
     const st = fish.state;
     if (st === 'idle' || st === 'done') cast();
     else if (st === 'wait') { reel(); setState('idle', '太早收竿了，魚還沒咬鉤！再拋一次吧', '🎣 拋竿'); }
@@ -172,7 +173,7 @@ export function createGames(W, content, H, api) {
     anim.push(() => { const k = (performance.now() - t0) / 1100; if (k >= 1) { root.remove(m); return true; } m.position.set(p0.x - s.dir.x * k * 2.2, .1 + Math.sin(k * Math.PI) * 2.2, p0.z - s.dir.z * k * 2.2); if (m.isGroup) m.rotation.z = k * 6; });
   }
   function fishUpdate(t, dt, walkPos) {
-    const near = walkPos ? spots.find((s) => Math.hypot(s.pos.x - walkPos.x, s.pos.z - walkPos.z) < 1.8) : null;
+    const near = walkPos && !api.hasRental() ? spots.find((s) => Math.hypot(s.pos.x - walkPos.x, s.pos.z - walkPos.z) < 1.8) : null;
     if (near && (!fish || fish.s !== near)) { if (fish) rodDone(fish.s); fish = { s: near }; setState('idle', `${near.name}：按「拋竿」，看到浮標往下沉就按「收竿」！`, '🎣 拋竿'); refreshLog(); }
     if (!near && fish) { rodDone(fish.s); fish = null; }
     ui.hidden = !fish;
@@ -307,6 +308,7 @@ export function createGames(W, content, H, api) {
     return h;
   }
   function startHide() {
+    if (api.bikeBlocksFacility()) return;
     if (hide) { api.toast('🙈 躲貓貓已經在進行中！'); return; }
     const all = hidingSpots(); if (all.length < 5) { api.toast('這次找不到足夠的躲藏地點，請稍後再試'); return; }
     // 盡量分散在不同的島
@@ -375,5 +377,5 @@ export function createGames(W, content, H, api) {
     if (!hit) return false;
     picks.find((p) => p.obj === hit.object).act(); return true;
   }
-  return { update, pick, startHide, spots, covers, hideSign: () => hideSign, hubSign: () => hubSign, onExitWalk: () => { if (hide) { api.toast('離開漫遊，躲貓貓結束'); endHide(false); } } };
+  return { update, pick, startHide, hiding: () => !!hide, spots, covers, hideSign: () => hideSign, hubSign: () => hubSign, onExitWalk: () => { if (hide) { api.toast('離開漫遊，躲貓貓結束'); endHide(false); } } };
 }

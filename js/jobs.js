@@ -64,6 +64,7 @@ export function createJobs(api) {
     return { ok: true };
   }
   function start(id) {
+    if (api.bikeBlocksFacility()) return false;
     const s = status(id); if (!s.ok) { toast('💼 ' + s.why); return false; }
     active = { id, t0: Date.now() }; claim(id);
     ({ courier: startCourier, beach: startBeach, helper: startHelper, recycle: startRecycle, catcare: startCatcare, guide: startGuide, babysit: startBabysit, drone: startDrone })[id]();

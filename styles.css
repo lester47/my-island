@@ -700,6 +700,9 @@ html[data-theme="deep"] .job-msg { background: #23402a; color: #bff0c6; } html[d
 
 /* 🚲 騎車中：下車還車按鈕 */
 .walk-bike { position: fixed; z-index: 22; top: 184px; right: 20px; min-height: 40px; border: 0; border-radius: 999px; padding: 0 14px; background: #3e9b4f; color: #fff; font-weight: 900; box-shadow: var(--shadow); }
+.bike-tools { position: fixed; top: 184px; right: 16px; display: flex; gap: 4px; z-index: 22; }
+.bike-tools button { min-height: 44px; border-radius: 12px; padding: 0 10px; background: var(--surface); border: 1px solid var(--line); }
+@media (max-width: 760px) { .bike-tools { top: 150px; right: 8px; } }
 .walk-bike[hidden] { display: none; }
 @media (max-width: 760px) { .walk-bike { top: 112px; left: 12px; right: auto; font-size: 13px; min-height: 36px; } }
 

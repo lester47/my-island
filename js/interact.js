@@ -283,6 +283,7 @@ export function createInteract(W, content, H, api) {
   function pick(ray) {
     const hit = ray.intersectObjects(picks.map((p) => p.obj), false)[0];
     if (!hit) return false;
+    if (api.bikeBlocksFacility()) return true;
     picks.find((p) => p.obj === hit.object).act(); return true;
   }
   return { update, pick, photoPos: () => (photoPosV ? photoPosV.clone() : null), agencyPos: () => (agencyPosV ? agencyPosV.clone() : null) };
