@@ -10,7 +10,7 @@ import { hasBadWord, checkMessage } from './badwords.js?v=20261202a';
 import { REACTIONS, REACTION_IDS, playReaction } from './cats.js?v=20261202a';
 import { createCatNet, SEATS, REST, CALL, pad } from './catnet.js?v=20261202a';
 import { createWallet } from './wallet.js?v=pirate1';
-import { createJobs } from './jobs.js?v=20261202a';
+import { createJobs } from './jobs.js?v=pirate1';
 import { createCoinPlan } from './coinplan.js?v=20261202a';
 import { createWish } from './wish.js?v=20261202a';
 import { createPirateShip, piratePose } from './pirate.js';
@@ -3769,7 +3769,7 @@ async function boot() {
   if (Q.has('nogl') || !webglOK()) { textOnly(Q.has('nogl') ? '已切換為文字清單版' : '這台裝置無法顯示 3D 畫面'); applyTheme(); updateClock(); setInterval(updateClock, 10000); window.__ready = true; return; }
   let mods;
   try {
-    mods = await Promise.all([import('./world.js?v=20261202a'), import('./life.js?v=20261202a'), import('./cam.js?v=20261202a'), import('./players.js?v=20261202a'), import('./signs.js?v=20261202a'), import('./festival.js?v=20261202a'), import('./fauna.js?v=20261202a'), import('./interact.js?v=20261202a'), import('./games.js?v=20261202a')]);
+    mods = await Promise.all([import('./world.js?v=20261202a'), import('./life.js?v=20261202a'), import('./cam.js?v=20261202a'), import('./players.js?v=20261202a'), import('./signs.js?v=20261202a'), import('./festival.js?v=20261202a'), import('./fauna.js?v=20261202a'), import('./interact.js?v=pirate1'), import('./games.js?v=pirate1')]);
     const [{ createWorld, H: GROUND_H }, { createLife, makePerson }, { createCam }, { createPlayers }, { createSigns }, { createFestival }, { createFauna }, { createInteract }, { createGames, FISH }] = mods;
     GH = GROUND_H;
     const mobile = isLite();   // 手機和平板都用輕量版場景

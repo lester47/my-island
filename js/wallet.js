@@ -14,6 +14,7 @@ export const emailKey = (e) => String(e || '').trim().toLowerCase().replace(/\./
 
 export function createWallet({ cfg, onChange, toast }) {
   const st = { mode: 'trial', uid: null, admin: false, frozen: false, blocked: false, w: null, inbox: [] };
+  let connected = false;
   let NET = null, fb = null, profile = () => null, saving = Promise.resolve(), loaded = false;
   const now = () => (NET ? NET.now() : Date.now());
   const today = () => new Date(now()).toLocaleDateString('sv-SE', { timeZone: DAY_TZ });
@@ -75,7 +76,7 @@ export function createWallet({ cfg, onChange, toast }) {
   loadLocal();
 
   const api = {
-    get schoolReady() { return loaded && st.mode === 'school' && !!st.uid; },
+    get schoolReady() { return loaded && connected && st.mode === 'school' && !!st.uid; },
     get mode() { return st.mode; },
     get admin() { return st.admin; },
     // 🧪 老師測試模式（名冊上的老師才有）：花費不扣錢、不受每日次數限制、打工沒有冷卻和每日上限。存檔的餘額不變。
@@ -94,6 +95,7 @@ export function createWallet({ cfg, onChange, toast }) {
         const uid = NET.uid(); if (!uid) return; clearInterval(wait);
         st.uid = uid; st.mode = 'school';
         const R = (p) => fb.ref(NET.db, p);
+        fb.onValue(R('.info/connected'), s => { connected = s.val() === true; }, () => { connected = false; });
         fb.onValue(R(`market/wallets/${uid}`), (s) => {
           const v = s.val();
           if (!loaded) { loaded = true; st.w = roll(v && typeof v.bal === 'number' ? v : null); if (!v || v.day !== st.w.day || !v.name) save(); else onChange(); return; }

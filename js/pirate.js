@@ -68,16 +68,17 @@ export function createPirateShip(W) {
   const plate=new THREE.Mesh(new THREE.PlaneGeometry(.98,.68),new THREE.MeshBasicMaterial({map:texture}));
   sign.add(plate); plate.position.z=.065;
 
-  const camera = new THREE.PerspectiveCamera(38,1,.2,600);
+  const camera = new THREE.PerspectiveCamera(46,1,.3,600);
+  const target=base.position.clone().add(new THREE.Vector3(0,1.9,0));
+  camera.position.copy(target).add(new THREE.Vector3(1.1,1.25,6.2));
+  camera.lookAt(target);
   function render(angle, panelHeight) {
     pivot.rotation.z = angle;
     const width=innerWidth, height=innerHeight, free=Math.max(110,height-panelHeight-18);
-    const distance=Math.max(6.3*height/free,10.8*height/width);
-    const target=base.position.clone().add(new THREE.Vector3(0,1.9,0));
-    camera.position.copy(target).addScaledVector(new THREE.Vector3(.14,.17,-1).normalize(),distance);
+    const halfHeight=Math.max(2.6*height/free,3.9*height/width);
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(halfHeight/5.2));
     camera.aspect=width/height;
     camera.setViewOffset(width,height,0,(height-free)/2,width,height);
-    camera.lookAt(target);
     W.renderer.render(W.scene,camera);
   }
   return { sign, render, reset() { pivot.rotation.z=0; } };
