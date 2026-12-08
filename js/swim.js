@@ -2,7 +2,7 @@
 // 從島頂走木階梯下沙灘，走進水裡就自動變成游泳（W.ground 在水裡回傳「腳的高度」，越往外越深）
 // 浮球繩圍起來，游不出去；晚上救生員下班，暫停開放（在水裡的人會被送回沙灘）
 import * as THREE from 'three';
-import { H, shapeR, LAYOUT } from './world.js?v=20261202a';
+import { H, shapeR, LAYOUT } from './world.js?v=20261208a';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -171,10 +171,26 @@ export function createSwim(W, opts = {}) {
 
   // 泳衣（每個人物進水時套上一層，起水時拿掉）：在 players.js 裡呼叫 W.swimPose
   // 游泳的動作：深水區人物往前趴、雙手輪流划、腳打水；沒在動就直立踩水，只露出頭
-  W.swimPose = (P, pos, yaw, t, moving) => {
+  // 🐸 泳姿（願望「可以蛙泳」）：自己選的泳姿記在這台電腦；游泳時按 💃（G 鍵）切換 自由式／蛙泳
+  let myStroke = 'free';
+  try { if (localStorage.getItem('isleforge.my-island.stroke') === 'breast') myStroke = 'breast'; } catch (e) {}
+  W.swimStroke = () => myStroke;
+  W.toggleStroke = () => { myStroke = myStroke === 'breast' ? 'free' : 'breast'; try { localStorage.setItem('isleforge.my-island.stroke', myStroke); } catch (e) {} return myStroke; };
+  W.swimPose = (P, pos, yaw, t, moving, stroke) => {
     const s = sample(pos.x, pos.z); if (!s || s.depth <= .45) return false;
     const g = P.g; g.rotation.order = 'YXZ'; g.rotation.y = yaw;
-    if (moving) {
+    if (moving && stroke === 'breast') {
+      // 🐸 蛙泳：雙手一起從頭前面往兩邊、往下划到胸前，再合起來往前伸；腳像青蛙一樣張開再夾起來蹬水；蹬完往前滑一下
+      const k = (t * 1.25) % 1;                                    // 一次划水約 0.8 秒
+      const pull = k < .45 ? Math.sin(k / .45 * Math.PI) : 0;       // 0→1→0：手往外、往下划
+      const tuck = k >= .35 && k < .7 ? Math.sin((k - .35) / .35 * Math.PI) : 0;   // 收腳（膝蓋往外張）
+      const glide = k >= .6 ? Math.sin((k - .6) / .4 * Math.PI) : 0;               // 蹬腿後往前滑
+      const fx = Math.sin(yaw) * (.45 + glide * .12), fz = Math.cos(yaw) * (.45 + glide * .12);
+      g.rotation.x = 1.3 - pull * .12; g.position.set(pos.x - fx, SEA_Y - .12 + pull * .07, pos.z - fz);   // 划水時頭抬出水面換氣
+      // 手臂：往 +x 轉 π＝伸到頭的前方；再多轉＝往肚子那側（水裡）划
+      P.arms[0].rotation.set(Math.PI + pull * 1.0, 0, -.1 - pull * 1.1); P.arms[1].rotation.set(Math.PI + pull * 1.0, 0, .1 + pull * 1.1);
+      P.legs[0].rotation.set(-tuck * .7, 0, -tuck * .55 - glide * .05); P.legs[1].rotation.set(-tuck * .7, 0, tuck * .55 + glide * .05);
+    } else if (moving) {
       g.rotation.x = 1.3; g.position.set(pos.x - Math.sin(yaw) * .45, SEA_Y - .12 + Math.sin(t * 7) * .02, pos.z - Math.cos(yaw) * .45);
       // 自由式：手從大腿旁邊經過「水面上」（背的那一側）往前伸到頭的前方入水，再從「水裡」（肚子那一側）往後划回大腿
       // （人物往前趴，身體的背朝天空；手臂往 +x 轉＝先經過背後上方往前伸。以前轉反了，看起來像往後划）
@@ -211,7 +227,7 @@ export function createSwim(W, opts = {}) {
     if (swim && me.moving) { ringCd -= dt; if (ringCd <= 0) { ringCd = .28; ripple(me.pos.x, me.pos.z); } }
     else if (me && wetAt(me.pos.x, me.pos.z) && me.moving) { ringCd -= dt; if (ringCd <= 0) { ringCd = .45; ripple(me.pos.x, me.pos.z); } }
     for (const R of rings) { if (R.t > 1.4) { R.r.visible = false; continue; } R.t += dt; const k = R.t / 1.4; R.r.scale.setScalar(1 + k * 2.2); R.r.material.opacity = .38 * (1 - k); }
-    if (swim && !wasSwim && toast) toast('🏊 下水囉！方向鍵游泳，「蹲」可以潛到水裡，「跳」拍水往上');
+    if (swim && !wasSwim && toast) toast('🏊 下水囉！方向鍵游泳，「蹲」可以潛到水裡，「跳」拍水往上，按 💃 換蛙泳／自由式');
     wasSwim = swim;
     under.style.opacity = camera && camera.position.y < SEA_Y && sample(camera.position.x, camera.position.z) ? '1' : '0';
   }
