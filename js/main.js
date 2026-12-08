@@ -1797,6 +1797,7 @@ function pirateTaken() { const t = new Set(); if (PL) for (const id of ONLINE.ke
 const PIR_ROWS = ['⚓ 船頭第 1 排（盪最高）', '第 2 排', '第 3 排（中間，最不晃）', '第 4 排（中間，最不晃）', '第 5 排', '🏴‍☠️ 船尾第 6 排（盪最高）'];
 const pirSeatName = (i) => `第 ${Math.floor(i / 2) + 1} 排${i % 2 ? '靠島' : '靠海'}那邊`;
 let pirQ = null;          // 海盜船掛號：{ at, full, seat }
+const PIR_TB = { back: 2.2, up: 2.9, look: .2 };   // 看得到自己（第三人稱）的鏡頭：在座位後上方近一點
 function pirBtnLabel() {
   if (S.pirate) return '🏴‍☠️ 你在船上';
   if (pirQ) return '🎫 已掛號・換座位／取消';
@@ -1914,7 +1915,7 @@ function boardPirate(ok, want = null) {
   S.pirate = { seat, was: 'dock', peak: 0 };
   if (NET && NET.setFx) NET.setFx({ seat });
   CSND.start(); BGM.duck(true);
-  CAM.walk.frozen = true; CAM.walk.seatDrop = .26; CAM.walk.yaw = 0; CAM.walk.pitch = -.12; CAM.walk.ride = { q: sp.q, seat: sp.pos };
+  CAM.walk.frozen = true; CAM.walk.seatDrop = .26; CAM.walk.yaw = 0; CAM.walk.pitch = -.12; CAM.walk.ride = { q: sp.q, seat: sp.pos, tb: PIR_TB };
   if (S.reduced) { CAM.walk.third = true; syncViewBtn(); }
   $('#pirateBtn').hidden = false;
   const moved = Number.isInteger(want) && seat !== want ? `你選的${pirSeatName(want)}被坐走了，幫你換到${pirSeatName(seat)}。` : `坐在${pirSeatName(seat)}，`;
@@ -1938,7 +1939,7 @@ $('#pirateBtn').addEventListener('click', () => {
 function pirateTick() {
   if (!S.pirate || !PIR || !S.walking) return;
   const st = PIR.status(), sp = PIR.seatPose(S.pirate.seat);
-  CAM.walk.ride = { q: sp.q, seat: sp.pos };
+  CAM.walk.ride = { q: sp.q, seat: sp.pos, tb: PIR_TB };
   CAM.walk.pos.copy(sp.pos);
   CSND.update({ v: PIR.speed() * 1.4, phase: 'dock', grade: 0 });           // 只有風聲和轟隆聲（沒有軌道的喀噠聲）
   const a = Math.abs(st.a);
@@ -4187,6 +4188,7 @@ async function boot() {
     if (BAL) { refreshBalloonPanel(now); balloonHints(); }
     if (DUCK) { refreshDuckPanel(now); duckHints(); }
     if (COA) refreshCoasterPanel(now);
+    if (PIR) refreshPiratePanel(now);
     placeBubble();
     // 效能：FPS 連續偏低就自動降級
     fpsN++; fpsT += dt;

@@ -143,8 +143,9 @@ export function createCam(W, canvas, hooks) {
       _ru.set(0, 1, 0).applyQuaternion(q); camera.up.copy(_ru);
       const cy = Math.cos(walk.yaw), sy = Math.sin(walk.yaw), cp = Math.cos(walk.pitch), sp = Math.sin(walk.pitch);
       if (walk.third) {
-        _rq.set(-sy * 4.4, 2.3 - walk.pitch * 2.2, -cy * 4.4).applyQuaternion(q).add(seat); camera.position.copy(_rq);
-        _rt.set(sy * 1.6, .9 + walk.pitch * 2, cy * 1.6).applyQuaternion(q).add(seat); camera.lookAt(_rt);
+        const tb = walk.ride.tb || {}, bk = tb.back ?? 4.4, hu = tb.up ?? 2.3, lk = tb.look ?? .9;   // 海盜船：鏡頭比較近、比較高（從上面看得到自己，不會被船頭雕像擋住）
+        _rq.set(-sy * bk, hu - walk.pitch * 2.2, -cy * bk).applyQuaternion(q).add(seat); camera.position.copy(_rq);
+        _rt.set(sy * 1.6, lk + walk.pitch * 2, cy * 1.6).applyQuaternion(q).add(seat); camera.lookAt(_rt);
       } else {
         _rq.copy(_ru).multiplyScalar(1.05 - (walk.seatDrop || 0)).add(seat); camera.position.copy(_rq);
         _rt.set(sy * cp, sp, cy * cp).applyQuaternion(q).add(_rq); camera.lookAt(_rt);
