@@ -1,7 +1,7 @@
 // 生活感：居民、送貨員、商人、路人、動物、雲、鳥群、帆船、螢火蟲、貝殼
 import * as THREE from 'three';
-import { TAU, clamp, lerp, rng, mat, GEO, glowTexture, C, batchStatic } from './kit.js?v=20261208i';
-import { H, PIER_Y } from './world.js?v=20261208i';
+import { TAU, clamp, lerp, rng, mat, GEO, glowTexture, C, batchStatic } from './kit.js?v=20261208j';
+import { H, PIER_Y } from './world.js?v=20261208j';
 
 const SKIN = ['#ffd9b8', '#f2c49b', '#e0ad84', '#ffe3c8'];
 const SHIRT = ['#e8762b', '#8a5cd0', '#2f7fd1', '#dc4848', '#3e9b4f', '#e3a33b', '#f2f2f2', '#4fb3b0'];
@@ -10,14 +10,58 @@ const HAIR = ['#2b2220', '#4a3326', '#1d1d24', '#6b4a2a'];
 const HAT = ['#e3a33b', '#3f7d3a', '#dc4848', '#2f7fd1'];
 const PERSON_SCALE = .66;
 
+const TORSO_GEO = new THREE.CylinderGeometry(.2, .25, 1, 8);
+// ------------------------------------------------------------------ 👗 裙子（「👤 加入」可以選褲子或裙子）：腰間一件百褶裙、腿露出來（穿白色短襪）
+const SKIRT_GEO = new THREE.CylinderGeometry(.22, .34, 1, 12, 1, true);
+export function wearSkirt(P, on, color = '#3b4a8c') {
+  if (P.skirt) { for (const o of P.skirt) o.parent && o.parent.remove(o); P.skirt = null; }
+  if (!on) return;
+  const list = [], m = mat(color, { side: THREE.DoubleSide }), skin = mat(P.skinC || '#ffd9b8'), sock = mat('#f4f4f4'), box = new THREE.BoxGeometry(1, 1, 1);
+  const put = (parent, geo, mm, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(geo, mm); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; parent.add(o); list.push(o); return o; };
+  put(P.g, SKIRT_GEO, m, 0, .36, 0, 1, .3, 1);                                // 裙子（上窄下寬）
+  put(P.g, new THREE.CylinderGeometry(.215, .215, 1, 12), mat(color), 0, .51, 0, 1, .04, 1);   // 裙頭
+  for (const l of P.legs) { put(l, box, skin, 0, -.16, 0, .155, .32, .175); put(l, box, sock, 0, -.34, 0, .158, .1, .178); }   // 腿、短襪
+  P.skirt = list;
+}
+
+// ------------------------------------------------------------------ 🩱 泳裝：下水時套上一層、上岸拿掉（男生泳褲、女生連身泳裝；沒選就是泳褲＋防曬上衣），光腳
+// sex：'boy'｜'girl'｜''；color：泳裝顏色（用衣服顏色，比較認得出是誰）
+export function swimSuit(P, on, sex = '', color) {
+  if (P.suit) { for (const o of P.suit) o.parent && o.parent.remove(o); P.suit = null; }
+  if (P.torso) P.torso.visible = true;
+  if (P.skirt) for (const o of P.skirt) o.visible = !on;                   // 穿泳裝時裙子先收起來
+  if (!on) return;
+  const c = color || P.shirtC || '#2f7fd1', skin = mat(P.skinC || '#ffd9b8'), suitM = mat(c), list = [];
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const put = (parent, geo, m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); parent.add(o); list.push(o); return o; };
+  const rash = sex !== 'boy' && sex !== 'girl';                    // 沒選：穿防曬上衣（上半身不換）
+  if (!rash) {
+    P.torso.visible = false;                                         // 換掉上衣
+    put(P.g, TORSO_GEO, sex === 'girl' ? suitM : skin, 0, .7, 0, 1.01, .5, 1.01);
+    if (sex === 'girl') {                                            // 連身泳裝：肩帶＋胸前一條白色裝飾
+      for (const x of [-.1, .1]) put(P.g, box, suitM, x, .97, 0, .06, .06, .4);
+      put(P.g, box, mat('#ffffff'), 0, .86, .215, .22, .03, .02);
+    } else put(P.g, box, suitM, 0, .5, 0, .48, .12, .5);             // 泳褲的腰
+    for (const a of P.arms) put(a, box, skin, 0, -.08, 0, .13, .19, .13);   // 手臂露出來
+  }
+  for (const l of P.legs) {
+    put(l, box, skin, 0, -.2, 0, .16, .43, .18);                    // 腿露出來
+    put(l, box, skin, 0, -.42, .04, .165, .085, .245);               // 光腳
+    if (sex === 'girl') put(l, box, suitM, 0, -.01, 0, .17, .06, .19);
+    else put(l, box, rash ? suitM : mat(c), 0, -.07, 0, .17, .16, .19);   // 泳褲（到大腿）
+  }
+  P.suit = list;
+}
+
 // ------------------------------------------------------------------ Q 版小人
 export function makePerson(r, carry = false, look = {}) {
   const g = new THREE.Group();
-  const skin = mat(look.skin || SKIN[Math.floor(r() * SKIN.length)]), shirt = mat(look.shirt || SHIRT[Math.floor(r() * SHIRT.length)]);
+  const skinC = look.skin || SKIN[Math.floor(r() * SKIN.length)], shirtC = look.shirt || SHIRT[Math.floor(r() * SHIRT.length)];
+  const skin = mat(skinC), shirt = mat(shirtC);
   const pants = mat(PANTS[Math.floor(r() * PANTS.length)]), hair = mat(HAIR[Math.floor(r() * HAIR.length)]);
   const add = (geo, m, x, y, z, sx, sy, sz, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; parent.add(o); return o; };
   const legs = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * .1, .46, 0); g.add(p); add(GEO.box, pants, 0, -.2, 0, .15, .42, .17, p); add(GEO.box, mat('#3a3f4a'), 0, -.42, .04, .16, .08, .24, p); return p; });
-  add(new THREE.CylinderGeometry(.2, .25, 1, 8), shirt, 0, .7, 0, 1, .5, 1);
+  const torso = add(TORSO_GEO, shirt, 0, .7, 0, 1, .5, 1);
   const arms = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * .27, .9, 0); g.add(p); add(GEO.box, shirt, 0, -.08, 0, .12, .18, .12, p); add(GEO.box, skin, 0, -.27, 0, .1, .22, .1, p); return p; });
   const head = new THREE.Group(); head.position.y = 1.16; g.add(head);
   add(GEO.sph, skin, 0, 0, 0, .5, .48, .48, head);
@@ -32,7 +76,7 @@ export function makePerson(r, carry = false, look = {}) {
   // 每個會動的部位（頭、手、腳）各自合成一個網格：一個小人從 18 個零件變成 6 個，動作不變
   for (const part of [...legs, ...arms, head]) batchStatic(part);
   g.scale.setScalar(PERSON_SCALE);
-  return { g, legs, arms, head, box, hit };
+  return { g, legs, arms, head, box, hit, torso, skinC, shirtC };
 }
 
 // ------------------------------------------------------------------ 動物（原創低多邊形）
