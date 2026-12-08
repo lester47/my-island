@@ -1,7 +1,7 @@
 // 🎅 耶誕夜（12 月的晚上限定）：聖誕老公公駕著麋鹿雪橇從天上飛過（像海鳥飛過一樣，免費、不用操作），天上慢慢飄雪。
 // 雪橇用「網路時間」排班：每 80 秒飛過一趟、一趟 34 秒，路線每趟換方向，所有裝置看到同一台雪橇在同一個位置。
 import * as THREE from 'three';
-import { TAU, clamp } from './kit.js?v=20261208e';
+import { TAU, clamp } from './kit.js?v=20261208f';
 
 const CYCLE = 80, PASS = 34, ALT = 19;            // 每趟間隔、飛過的秒數、飛行高度（熱氣球 13 公尺，飛在它上面）
 const SIZE = 2.4;                                 // 整組雪橇放大倍數（地上看得清楚）
@@ -43,10 +43,11 @@ export function createXmas(W, opts = {}) {
     for (const z of [-.45, .35]) stick(sleigh, [s * .38, .03, z], [s * .32, .24, z], .025, GOLD);
   }
   // 禮物袋＋露出來的禮物
-  add(sleigh, G.sph, '#7a4a2a', 0, .86, -.28, .32, .36, .28);
-  add(sleigh, G.box, '#2f9e5a', .12, 1.16, -.3, .16, .16, .16); add(sleigh, G.box, '#f2c14e', -.1, 1.18, -.22, .14, .14, .14); add(sleigh, G.box, '#2f7fd1', 0, 1.24, -.4, .13, .13, .13);
-  // 聖誕老公公（坐前座，一隻手揮）
-  const santa = new THREE.Group(); santa.position.set(0, .55, .15); sleigh.add(santa);
+  add(sleigh, G.sph, '#7a4a2a', 0, .8, -.42, .28, .3, .24);
+  add(sleigh, G.box, '#2f9e5a', .1, 1.05, -.42, .14, .14, .14); add(sleigh, G.box, '#f2c14e', -.1, 1.07, -.36, .12, .12, .12); add(sleigh, G.box, '#2f7fd1', 0, 1.12, -.5, .11, .11, .11);
+  // 聖誕老公公（坐前座左邊，右邊空一個位子給買票的小朋友；外側那隻手揮）
+  const santa = new THREE.Group(); santa.position.set(-.2, .58, .15); santa.scale.setScalar(.66); sleigh.add(santa);   // 縮小一點：跟坐在旁邊的小朋友比例比較像大人和小孩
+  add(sleigh, G.box, '#2f9e5a', .22, .63, .12, .34, .04, .4);                          // 乘客座的綠色坐墊
   add(santa, G.sph, '#d62630', 0, .32, 0, .3, .32, .26);                           // 身體
   add(santa, G.box, '#1b1b1b', 0, .22, 0, .62, .07, .54); add(santa, G.box, GOLD, 0, .22, .27, .1, .08, .02);   // 腰帶
   add(santa, G.sph, '#ffd9b8', 0, .74, .02, .16, .16, .15);                        // 臉
@@ -55,8 +56,8 @@ export function createXmas(W, opts = {}) {
   for (const s of [-1, 1]) add(santa, G.sph, '#222', s * .06, .79, .14, .02, .025, .02);
   const hat = add(santa, G.cone, '#d62630', .03, 1.0, -.02, .16, .32, .16); hat.rotation.x = -.35;
   add(santa, G.cyl, '#ffffff', 0, .86, 0, .17, .06, .17); add(santa, G.sph, '#ffffff', .03, 1.15, -.09, .05, .05, .05);
-  add(santa, G.sph, '#d62630', -.27, .42, .08, .08, .2, .08).rotation.z = .6;      // 拉韁繩的手
-  const wave = new THREE.Group(); wave.position.set(.25, .5, 0); santa.add(wave);  // 揮手的手
+  add(santa, G.sph, '#d62630', .2, .4, .16, .08, .2, .08).rotation.x = -.9;        // 拉韁繩的手
+  const wave = new THREE.Group(); wave.position.set(-.25, .5, 0); santa.add(wave);  // 揮手的手（外側）
   add(wave, G.sph, '#d62630', 0, .16, 0, .08, .2, .08); add(wave, G.sph, '#ffffff', 0, .36, 0, .06, .06, .06);
   const lamp = add(sleigh, G.sph, glow('#ffd77a', 2.5), .42, .7, .62, .06, .06, .06);   // 車頭小燈
 
@@ -154,7 +155,7 @@ export function createXmas(W, opts = {}) {
       mtx.lookAt(ahead, cur, up); q.setFromRotationMatrix(mtx); team.quaternion.slerp(q, Math.min(1, dt * 4) || 1);   // 往前飛，轉彎時慢慢轉
       for (const l of legs) l.pv.rotation.x = Math.sin(tt * 9 + l.ph) * .7;          // 麋鹿在空中奔跑
       deer.forEach((d, i) => { d.position.y = .38 + Math.sin(tt * 9 + i) * .04; });
-      wave.rotation.z = -.4 + Math.sin(tt * 5) * .5;                                    // 聖誕老公公揮手
+      wave.rotation.z = .4 - Math.sin(tt * 5) * .5;                                    // 聖誕老公公揮手
       lamp.material.emissiveIntensity = 1.5 + Math.sin(tt * 6) * .8;
       nose.material.opacity = .7 + Math.sin(tt * 4) * .3;
       // 亮粉：從雪橇後面一直撒
@@ -174,12 +175,19 @@ export function createXmas(W, opts = {}) {
     tGeo.attributes.position.needsUpdate = true; tGeo.attributes.color.needsUpdate = true;
   }
   const pickBox = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 4.4), new THREE.MeshBasicMaterial({ visible: false })); pickBox.position.set(0, .7, 1.5); team.add(pickBox);
+  // 🎫 乘客座（聖誕老公公右邊）：給 main.js 放自己的人偶、鏡頭
+  const seatL = new THREE.Vector3(.2, .52, .1), _q = new THREE.Quaternion();
+  function seatPose() { team.updateMatrixWorld(); const pos = team.localToWorld(seatL.clone()); team.getWorldQuaternion(_q); return { pos, q: _q.clone(), up: false }; }
+  const passLeft = () => { const sec = now() / 1000, tc = sec - Math.floor(sec / CYCLE) * CYCLE; return tc < PASS ? PASS - tc : -1; };
   return {
-    root, update,
+    root, update, seatPose, price: 30, pass: PASS, cycle: CYCLE,
+    night: () => showN > .5,
+    passElapsed: () => { const l = passLeft(); return l < 0 ? -1 : PASS - l; },
     flying: () => flying && root.visible,
     pick: (ray) => root.visible && team.visible && ray.intersectObject(pickBox, false).length > 0,
     pos: () => team.position,
     onShow: (f) => { onShow = f; },
-    status: () => { const sec = now() / 1000, tc = sec % CYCLE; return tc < PASS ? { flying: true, left: Math.ceil(PASS - tc) } : { flying: false, next: Math.ceil(CYCLE - tc) }; },
+    status: () => { const sec = now() / 1000, tc = sec - Math.floor(sec / CYCLE) * CYCLE; return tc < PASS ? { flying: true, left: Math.ceil(PASS - tc), next: Math.ceil(CYCLE - tc) } : { flying: false, next: Math.ceil(CYCLE - tc) }; },
+    season: () => xmasSeason(now()),
   };
 }
