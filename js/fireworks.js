@@ -4,7 +4,7 @@
 //   每顆燒完的時間不一樣、快熄滅時會閃爍；爆開後留下一團被照亮的煙，閃光照亮海面；聲音照距離晚一點才到
 // - 用「種子＋網路時間」決定花樣，所以大家看到同一場煙火
 import * as THREE from 'three';
-import { TAU, rng } from './kit.js?v=20261208l';
+import { TAU, rng } from './kit.js?v=20261208m';
 
 export const FW_KINDS = [
   { id: 'mum', icon: '🌼', name: '菊花' },
