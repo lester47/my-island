@@ -1,10 +1,10 @@
 // 登入者：自己的人物＋頭上名牌；之後接上連線服務時，其他人也用同一套顯示（upsert / remove）
 import * as THREE from 'three';
-import { rng } from './kit.js?v=20261208i';
-import { makePerson } from './life.js?v=20261208i';
-import { ROLES, HATS } from './roles.js?v=20261208i';
-import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261208i';
-import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261208i';
+import { rng } from './kit.js?v=20261208j';
+import { makePerson, swimSuit, wearSkirt } from './life.js?v=20261208j';
+import { ROLES, HATS } from './roles.js?v=20261208j';
+import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261208j';
+import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261208j';
 const SPAWN = { x: 0, z: 7.4, yaw: Math.PI };
 
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -13,7 +13,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 // 登入者上衣胸前的小鯉魚 Logo（和網站左上角同一張圖）
 let LOGO_MAT = null;
 function withLogo(P) {
-  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261208i'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261208j'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.17, .17), LOGO_MAT);
   m.position.set(0, .76, .232); m.rotation.x = -.1;          // 上衣是上窄下寬的圓柱，貼片稍微往後仰才貼合
   P.g.add(m); P.logo = m; return P;
@@ -35,7 +35,7 @@ function withHat(P, kind, shirt) {
   const L = new THREE.Mesh(new THREE.PlaneGeometry(ls, ls), LOGO_MAT); L.position.set(0, ly, lz); L.rotation.x = -.35; g.add(L);
   P.head.add(g); P.hat = g; return P;
 }
-const dress = (P, info) => withHat(withLogo(P), info.hat, info.shirt);
+const dress = (P, info) => { withHat(withLogo(P), info.hat, info.shirt); wearSkirt(P, !!info.skirt); return P; };   // 👗 選了裙子就穿裙子
 export function createPlayers(W, H) {
   const { scene, camera } = W;
   const layer = document.createElement('div'); layer.className = 'nametags'; layer.setAttribute('aria-hidden', 'true');
@@ -53,8 +53,12 @@ export function createPlayers(W, H) {
   }
   function setInfo(p, info) {
     const old = p.info; p.info = { ...info };
-    if (old.shirt && old.shirt !== info.shirt) { const keep = { pos: p.pos.clone(), yaw: p.yaw }; scene.remove(p.P.g); p.P = dress(makePerson(rng(seedOf(p.id)), false, { shirt: info.shirt, hat: false }), info); scene.add(p.P.g); p.pos.copy(keep.pos); p.yaw = keep.yaw; p.baseS = null; }
-    else if (old.name && (old.hat || 'none') !== (info.hat || 'none')) withHat(p.P, info.hat, info.shirt);
+    if (old.shirt && old.shirt !== info.shirt) { const keep = { pos: p.pos.clone(), yaw: p.yaw }; scene.remove(p.P.g); p.P = dress(makePerson(rng(seedOf(p.id)), false, { shirt: info.shirt, hat: false }), info); scene.add(p.P.g); p.pos.copy(keep.pos); p.yaw = keep.yaw; p.baseS = null; p.suitOn = false; }
+    else {   // 衣服沒換（人物沒重建）：只換有變的部分
+      if (old.name && (old.hat || 'none') !== (info.hat || 'none')) withHat(p.P, info.hat, info.shirt);
+      if (!!old.skirt !== !!info.skirt) wearSkirt(p.P, !!info.skirt);   // 👗 換成裙子／褲子
+      if (p.suitOn && ((old.sex || '') !== (info.sex || '') || !!old.skirt !== !!info.skirt)) swimSuit(p.P, true, info.sex, info.shirt);   // 🩱 泳裝跟著換
+    }
     const R = ROLES[info.role] || ROLES.visitor;
     p.tag.style.setProperty('--rc', R.color);
     p.tag.classList.toggle('me', p.id === meId);
@@ -111,7 +115,7 @@ export function createPlayers(W, H) {
   function upsert(id, info, pos) {
     if (id === meId) return;
     const p = all.get(id) || build(id, info);
-    if (info.name !== p.info.name || info.role !== p.info.role || info.shirt !== p.info.shirt || (info.hat || 'none') !== (p.info.hat || 'none')) setInfo(p, info);
+    if (info.name !== p.info.name || info.role !== p.info.role || info.shirt !== p.info.shirt || (info.hat || 'none') !== (p.info.hat || 'none') || (info.sex || '') !== (p.info.sex || '') || !!info.skirt !== !!p.info.skirt) setInfo(p, info);
     if (pos) { if (!p.target) { p.pos.set(pos.x, pos.y ?? H, pos.z); p.yaw = pos.yaw || 0; } p.target = pos; }
   }
 
@@ -169,6 +173,8 @@ export function createPlayers(W, H) {
       const sit = (onBoat(p.pos) && (p.id === meId ? !(p.moving > 0) : true)) || duckSit || !!cs;
       const gy = cs ? null : W.ground(p.pos.x, p.pos.z);
       const swim = !sit && !cs && !p.ride && !!(W.swimAt && W.swimAt(p.pos.x, p.pos.z));   // 🏊 在海水浴場的深水區
+      const inWater = !cs && !p.ride && (swim || !!(W.wetAt && W.wetAt(p.pos.x, p.pos.z)));   // 🩱 下水（淺水也算）就穿泳裝
+      if (inWater !== !!p.suitOn) { p.suitOn = inWater; swimSuit(p.P, inWater, p.info.sex || '', p.info.shirt); }
       const crouch = !swim && !sit && gy != null && p.pos.y < gy - .15;
       p.kiteOk = !hide && !sit && !cs && !rs && !p.ride && !swim && gy != null && !(W.wetAt && W.wetAt(p.pos.x, p.pos.z)) && !(W.balloon && W.balloon.inBasket(p.pos));   // 🪁 站在陸地上才放風箏
       p.P.g.position.copy(p.pos); if (crouch) p.P.g.position.y = gy; if (sit) p.P.g.position.y -= SIT_DROP; p.P.g.rotation.y = duckSit ? W.duck.yaw() : sit && !cs && W.carpFront && onBoat(p.pos) && W.carpFront(p.pos) ? W.carpYaw() : p.yaw;   // 坐在鴨子船上、鯉魚號第一排：面向船頭

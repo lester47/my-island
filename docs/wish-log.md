@@ -105,3 +105,6 @@
 
 ## ✅ 已發布的規則（海盜船座位，2026-12-08 19:50）
 - `market/fx/$uid/seat` 上限 7 → 11（海盜船 12 個座位；雲霄飛車 0～7、鴨子船 0～3 不受影響）。備份 key＝`liyuRulesBackup-20261208-1950`。
+
+## ✅ 已發布的規則（男生女生、裙子，2026-12-08 20:15）
+- `market/players/$uid` 加 `sex`（boy｜girl）、`skirt`（true/false）。備份 key＝`liyuRulesBackup-20261208-2015`。
