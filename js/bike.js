@@ -2,8 +2,8 @@
 // 借車後在漫遊裡騎：速度比走路快，上下橋雙向都能騎；不能騎上船、熱氣球、鴨子船（要先下車）。
 // 車子掛在人物身上（人物的座標系：腳底 y=0、頭在 1.16，最後整個人縮放 0.66）。
 import * as THREE from 'three';
-import { TAU } from './kit.js?v=20261208m';
-import { H } from './world.js?v=20261208m';
+import { TAU } from './kit.js?v=20261208n';
+import { H } from './world.js?v=20261208n';
 
 export const BIKE_SPEED = 2.1;                 // 騎車速度是走路的幾倍
 const LIFT = .2;                               // 坐上車座：人物抬高（人物座標）
@@ -122,7 +122,9 @@ export function createBikes(W, opts) {
   const rail = new THREE.Mesh(new THREE.BoxGeometry(2.4, .06, .06), METAL); rail.position.set(0, .42, -.2); rack.add(rail);
   for (const x of [-1.15, 1.15]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.06, .42, .06), METAL); l.position.set(x, .21, -.2); rack.add(l); }
   const parked = [];
-  for (let k = 0; k < 4; k++) { const B = makeBike(COLORS[k]); B.g.scale.setScalar(.66); B.g.position.set(-.9 + k * .6, 0, .05); rack.add(B.g); parked.push(B); }
+  // 停在車架的腳踏車：輪子剛好踩在木地板上（地板厚 0.06；輪胎底部在車子原點下方 0.015 × 0.66），不會陷進地板
+  const PARK_Y = .06 + .015 * .66 + .003;
+  for (let k = 0; k < 4; k++) { const B = makeBike(COLORS[k]); B.g.scale.setScalar(.66); B.g.position.set(-.9 + k * .6, PARK_Y, .05); rack.add(B.g); parked.push(B); }
   const tex = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 96; const x = c.getContext('2d'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const paint = () => { x.fillStyle = '#3e9b4f'; x.beginPath(); x.roundRect(4, 4, 312, 88, 20); x.fill(); x.fillStyle = '#fff'; x.font = "900 42px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🚲 借車點', 160, 52); t.needsUpdate = true; };
     paint(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint); return t; })();
