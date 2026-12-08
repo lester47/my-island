@@ -86,7 +86,7 @@ export function createCoinPlan(ctx) {
       <div class="cp-meter" role="meter" aria-valuemin="0" aria-valuemax="${budget}" aria-valuenow="${spend}" aria-label="已排進行程的鯉魚幣"><i style="width:${pct}%"></i></div></div>`;
   }
   function budgetHTML(s) {
-    const b = balNow(), opts = [[E().start, `每天發的 ${E().start} 枚`]];
+    const b = balNow(), opts = [[E().start, `${E().start} 枚`]];
     if (b != null && b !== E().start) opts.push([b, `我現在有 ${b} 枚`]);
     return `<div class="cp-budget"><span>預算</span>${opts.map(([v, l]) => `<button type="button" class="cp-pill ${s.budget === v ? 'on' : ''}" data-cp-budget="${v}" aria-pressed="${s.budget === v}">${esc(l)}</button>`).join('')}</div>`;
   }
