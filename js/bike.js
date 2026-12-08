@@ -2,8 +2,8 @@
 // 借車後在漫遊裡騎：速度比走路快，上下橋雙向都能騎；不能騎上船、熱氣球、鴨子船（要先下車）。
 // 車子掛在人物身上（人物的座標系：腳底 y=0、頭在 1.16，最後整個人縮放 0.66）。
 import * as THREE from 'three';
-import { TAU } from './kit.js?v=20261208f';
-import { H } from './world.js?v=20261208f';
+import { TAU } from './kit.js?v=20261208g';
+import { H } from './world.js?v=20261208g';
 
 export const BIKE_SPEED = 2.1;                 // 騎車速度是走路的幾倍
 const LIFT = .2;                               // 坐上車座：人物抬高（人物座標）
@@ -11,8 +11,39 @@ const COLORS = ['#e4532c', '#2f7fd1', '#3e9b4f', '#f0b429', '#8a5cd0'];
 
 const m = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, flatShading: true, ...o });
 const DARK = m('#2a2a2a'), METAL = m('#9aa4ad', { metalness: .5, roughness: .4 }), SEAT = m('#3a2a22');
+// 🐴 小馬（願望「有馬可以騎」）：跟腳踏車用同一個 ride 欄位（顏色），用這幾個特別的顏色代表小馬，
+// 所以不用改 Firebase 規則；舊版網頁看到的會是一台咖啡色的腳踏車
+export const PONIES = {
+  '#a8693a': { name: '栗色小馬', mane: '#5a3418' },
+  '#f2ece0': { name: '白色小馬', mane: '#c9b89a' },
+  '#4a3426': { name: '黑色小馬', mane: '#1d1410' },
+};
+export const isPony = (c) => !!PONIES[String(c || '').toLowerCase()];
+const PONY_LIFT = .88;                          // 騎上馬背：人物抬得比騎車高
+function makePony(color) {
+  const P = PONIES[String(color).toLowerCase()], g = new THREE.Group(), body = m(color), mane = m(P.mane), hoof = m('#2b2420');
+  const box = (mat, w, h, d, x, y, z, parent = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  box(body, .5, .5, 1.1, 0, 1.0, 0);                                    // 身體
+  const neck = box(body, .3, .62, .32, 0, 1.38, .5); neck.rotation.x = .45;   // 脖子往前斜
+  const head = new THREE.Group(); head.position.set(0, 1.68, .72); g.add(head);
+  box(body, .3, .3, .42, 0, 0, .08, head);                              // 頭
+  box(m('#e8c9a8'), .24, .2, .14, 0, -.06, .32, head);                  // 鼻子
+  for (const s of [-1, 1]) { box(DARK, .05, .06, .03, s * .15, .06, .16, head); box(body, .07, .14, .06, s * .09, .2, -.08, head); }   // 眼睛、耳朵
+  box(mane, .08, .5, .5, 0, 1.55, .42).rotation.x = .45;                // 鬃毛
+  const tail = new THREE.Group(); tail.position.set(0, 1.15, -.55); g.add(tail);
+  box(mane, .12, .55, .12, 0, -.27, -.05, tail); tail.rotation.x = .35;
+  box(m('#d6402f'), .54, .06, .44, 0, 1.27, -.05);                      // 紅色馬鞍
+  const legs = [];
+  for (const [x, z] of [[-.16, .4], [.16, .4], [-.16, -.4], [.16, -.4]]) {
+    const L = new THREE.Group(); L.position.set(x, .78, z); g.add(L);
+    box(body, .14, .7, .14, 0, -.35, 0, L); box(hoof, .16, .1, .16, 0, -.73, 0, L);
+    legs.push(L);
+  }
+  return { g, wheels: [], crank: new THREE.Group(), spin: 0, pony: true, legs, tail, head, lift: PONY_LIFT };
+}
 // 一台腳踏車（人物座標：前輪在 +z）
 export function makeBike(color) {
+  if (isPony(color)) return makePony(color);
   const g = new THREE.Group(), frame = m(color);
   const bar = (mat, a, b, r = .035) => { const d = b.clone().sub(a), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6), mat); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; g.add(o); return o; };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -36,6 +67,17 @@ export function makeBike(color) {
 // 騎車姿勢：坐上車座、手扶龍頭、腳跟著踏板轉
 export function poseRider(P, bike, t, rolling) {
   const a = bike.spin;
+  if (bike.pony) {
+    // 🐴 騎馬：雙腳跨在馬背兩側、手拉韁繩；馬跑起來四隻腳輪流踏、頭和尾巴跟著晃
+    const k = rolling ? Math.sin(a * 1.2) : 0;
+    bike.legs[0].rotation.x = k * .6; bike.legs[3].rotation.x = k * .6; bike.legs[1].rotation.x = -k * .6; bike.legs[2].rotation.x = -k * .6;
+    bike.head.rotation.x = rolling ? Math.sin(a * 2.4) * .12 : Math.sin(t * 1.3) * .05;
+    bike.tail.rotation.x = .35 + (rolling ? .4 + Math.sin(a * 2.4) * .15 : Math.sin(t * 2) * .08);
+    bike.g.position.y = -bike.lift + (rolling ? Math.abs(Math.sin(a * 1.2)) * .06 : 0);
+    P.legs[0].rotation.set(-.35, 0, -.6); P.legs[1].rotation.set(-.35, 0, .6);
+    P.arms[0].rotation.set(-1.0, 0, .15); P.arms[1].rotation.set(-1.0, 0, -.15);
+    return;
+  }
   P.legs[0].rotation.x = -.95 + Math.sin(a) * .45; P.legs[1].rotation.x = -.95 - Math.sin(a) * .45;
   P.arms[0].rotation.set(-1.15, 0, .12); P.arms[1].rotation.set(-1.15, 0, -.12);
 }
