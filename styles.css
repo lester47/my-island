@@ -850,6 +850,10 @@ html[data-theme="deep"] .cp-pill.on { background: #4a3a14; color: #ffe6a8; }
 /* 🎫 雲霄飛車掛號號碼牌：疊在擼貓號碼牌上面一格 */
 .ticket.coa { bottom: 134px; background: #ffe9dc; color: #7a2410; border-color: #c23a1c; }
 .ticket.pir { bottom: 178px; background: #dff1f2; color: #0d3036; border-color: #1d5b66; }
+.ticket.xm { bottom: 222px; background: #fde4e4; color: #6b1010; border-color: #c8202a; }
+html[data-theme="deep"] .ticket.xm { background: #4a1414; color: #ffd6d6; }
+@media (max-width: 760px) { .ticket.xm { bottom: 276px; } }
+@media (max-width: 480px) { .ticket.xm { bottom: 290px; } }
 html[data-theme="deep"] .ticket.pir { background: #12363c; color: #c9eef0; }
 @media (max-width: 760px) { .ticket.pir { bottom: 232px; } }
 @media (max-width: 480px) { .ticket.pir { bottom: 246px; } }
