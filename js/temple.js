@@ -1,10 +1,10 @@
 // 🏛️ 福德祠（土地公廟）（願望「蓋一座宮廟」「在市集裡面建一間大廟」「擲筊」；老師決定蓋土地公廟、叫「福德祠」）：
 // 從服務台島西南邊拉一條木棧道，到外圍空曠海面上新開的一片「廟埕」（圓形石板廣場）。
-// 廣場後面是一座小小的土地公廟：石台基、紅磚牆、紅柱、燕尾脊屋頂、「福德祠」匾額、紅燈籠，裡面供奉土地公（福德正神）；
+// 廣場後面是一座小小的土地公廟：石台基、紅磚牆、紅柱、燕尾脊屋頂、「福德祠」匾額、紅燈籠，裡面供奉土地公（福德正神），旁邊陪祀玄天上帝（上帝公）；
 // 前面有天公爐（拿香拜拜，插好的香會冒煙），旁邊有廟公。點廟或香爐打開面板：🙏 拿香拜拜、🥢 擲筊。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261208a';
-import { H } from './world.js?v=20261208a';
+import { TAU, batchStatic } from './kit.js?v=20261208b';
+import { H } from './world.js?v=20261208b';
 
 const PLAZA_R = 5.4, WK_W = 2.0;              // 廟埕半徑、木棧道寬
 const FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
@@ -114,7 +114,7 @@ export function createTemple(W, opts = {}) {
   box(shrine, gold, 1.6, .1, .5, 0, 1.9, -.25); box(shrine, tileO, 1.75, .08, .6, 0, 1.98, -.25);
   for (const sx of [-1, 1]) cyl(shrine, gold, .045, .045, 1.6, sx * .72, 1.05, -.05, 8);
   box(shrine, m('#5a1a10'), 1.0, .45, .45, 0, .5, -.2);                   // 神座
-  const god = new THREE.Group(); god.position.set(0, .73, -.2); shrine.add(god);
+  const god = new THREE.Group(); god.position.set(-.2, .73, -.2); shrine.add(god);   // 往左挪一點，右邊留給玄天上帝
   const robe = m('#c8372a'), robeG = m('#e8b53a', { metalness: .3 }), face = m('#f2cfa6'), hair = m('#f7f4ee'), hat = m('#1d1a22');
   cyl(god, robe, .22, .32, .55, 0, .27, 0, 12);                           // 身體（紅袍）
   box(god, robeG, .44, .05, .05, 0, .42, .18); box(god, robeG, .05, .36, .05, 0, .24, .23);   // 金邊
@@ -142,6 +142,35 @@ export function createTemple(W, opts = {}) {
   for (const sx of [-1, 1]) { cyl(table, candleM, .035, .04, .22, sx * .5, .97, 0, 8); const f = sph(table, flameM, .03, sx * .5, 1.11, 0, 1, 1.8, 1); flames.push(f); }
   for (const sx of [-1, 1]) { cyl(table, m('#ffffff'), .06, .05, .14, sx * .25, .93, -.05, 8); for (let i = 0; i < 3; i++) sph(table, m(['#ff6f9a', '#ffd23a', '#ff9a3d'][i]), .05, sx * .25 + (i - 1) * .05, 1.05, -.05); }   // 花瓶和花
   for (let i = 0; i < 3; i++) sph(table, m(['#ff8a3d', '#e8473f', '#ffd23a'][i]), .05, -.08 + i * .08, .91, .15);   // 水果
+
+  // ------------------------------------------------ 陪祀：玄天上帝（上帝公）（願望「廟裡面要有玄天上帝」）
+  // 在神龕裡、土地公的左手邊（從廟門看是右邊），站在自己比較高的小神座上；從廟門口看得到兩位神明
+  // 樣子：黑臉、披著長黑髮、黑鬍子，黑袍金甲，右手拿七星劍、左手比劍指，腳踩烏龜和蛇
+  const xtA = new THREE.Group(); xtA.position.set(.34, 0, .02); shrine.add(xtA);
+  box(xtA, m('#5a1a10'), .24, .96, .26, 0, .48, 0);                         // 小神座（比較高：從供桌後面看得到）
+  box(xtA, gold, .26, .04, .28, 0, .98, 0);
+  { const xt = new THREE.Group(); xt.position.set(0, 1.0, 0); xt.scale.setScalar(.55); xtA.add(xt);
+    const blk = m('#26222e'), armor = m('#d9a531', { metalness: .45, roughness: .4 }), skin = m('#4a3a33'), hairB = m('#141216');
+    cyl(xt, blk, .2, .28, .55, 0, .34, 0, 12);                            // 身體（黑袍）
+    box(xt, armor, .36, .2, .06, 0, .42, .2); sph(xt, armor, .07, 0, .36, .23, 1, 1, .5);   // 金甲護胸、護心鏡
+    box(xt, armor, .42, .05, .3, 0, .2, .05);                             // 金腰帶
+    for (const sx of [-1, 1]) sph(xt, armor, .09, sx * .23, .5, .04, 1, 1.3, 1);   // 金色護肩
+    sph(xt, skin, .14, 0, .76, .02);                                      // 黑臉
+    sph(xt, hairB, .15, 0, .76, -.05, 1.05, 1.1, 1); box(xt, hairB, .3, .55, .08, 0, .52, -.13);   // 披髮（長黑髮披在背後）
+    sph(xt, hairB, .08, 0, .62, .1, 1, 1.4, .6);                          // 黑鬍子
+    for (const sx of [-1, 1]) sph(xt, m('#f5f0e0'), .025, sx * .05, .79, .13);   // 眼睛
+    // 右手（廟門看是左邊）拿七星劍、左手比劍指
+    sph(xt, skin, .045, -.22, .36, .2); box(xt, m('#cfd6dc', { metalness: .6, roughness: .3 }), .03, .55, .015, -.22, .62, .2); box(xt, armor, .1, .03, .04, -.22, .37, .2);
+    sph(xt, skin, .045, .2, .52, .18); box(xt, skin, .02, .09, .02, .2, .59, .18);
+    // 腳下：烏龜（左腳）和蛇（右腳）
+    const turtle = new THREE.Group(); turtle.position.set(.1, .02, .22); xt.add(turtle);
+    sph(turtle, m('#3d6b3a'), .09, 0, 0, 0, 1, .5, 1.2); sph(turtle, m('#6f9a54'), .035, 0, 0, .12);
+    const snake = m('#5b8a3a'); for (let i = 0; i < 5; i++) sph(xt, snake, .03, -.16 + Math.sin(i * 1.3) * .05, .02, .14 + i * .03);
+    for (const sx of [-1, 1]) box(xt, blk, .09, .05, .13, sx * .1, .06, .2);   // 赤腳踩著（黑靴簡化）
+  }
+  // 頭上的小紅匾：玄天上帝
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(.3, .09), new THREE.MeshStandardMaterial({ map: textTex(256, 76, (x, w, h) => { x.fillStyle = '#c8372a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e8b53a'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#f5d36b'; x.font = `900 50px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('玄天上帝', w / 2, h / 2 + 2); }) }));
+  tag.position.set(0, 1.62, -.02); xtA.add(tag);
 
   // ------------------------------------------------ 紅燈籠（廊簷下兩顆，晚上會亮）
   const lantM = new THREE.MeshStandardMaterial({ color: '#e8352a', emissive: '#ff4a2a', emissiveIntensity: .15, roughness: .6 });

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { H } from './world.js?v=20261208a';
+import { H } from './world.js?v=20261208b';
 
 export function createPirateShip(W) {
   const island = W.islands.center;
