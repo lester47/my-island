@@ -84,7 +84,7 @@ export function createPlayers(W, H) {
     const want = color || null;
     if ((p.ride && p.ride.color) === want && (!p.ride || p.ride.B.g.parent === p.P.g)) return;
     if (p.ride) { p.ride.B.g.parent && p.ride.B.g.parent.remove(p.ride.B.g); p.ride = null; }
-    if (want) { const B = makeBike(want); B.g.position.y = -BIKE_LIFT; p.P.g.add(B.g); p.ride = { color: want, B }; }
+    if (want) { const B = makeBike(want); B.g.position.y = -(B.lift || BIKE_LIFT); p.P.g.add(B.g); p.ride = { color: want, B }; }
   }
   const riding = (id) => { const p = all.get(id); return !!(p && p.ride); };
 
@@ -190,7 +190,7 @@ export function createPlayers(W, H) {
         // 騎車：人物抬高到車座，邊騎邊踩；車輪和踏板跟著速度轉
         const B = p.ride.B, roll = p.moving > 0 ? 1 : 0;
         B.spin += dt * 9 * roll; for (const w of B.wheels) w.rotation.x = B.spin * 1.6; B.crank.rotation.x = B.spin;
-        p.P.g.position.y += BIKE_LIFT * p.P.g.scale.x;
+        p.P.g.position.y += (B.lift || BIKE_LIFT) * p.P.g.scale.x;
         poseRider(p.P, B, t, roll);
       } else if (danceK < DANCE_SEC && !sit && !(p.moving > 0)) {
         // 💃 跳舞：照舞的種類擺動作（閃身步、揮手舞、機器人舞、轉圈圈、開合跳、小雞舞）

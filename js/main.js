@@ -2037,21 +2037,36 @@ function bikeCheck() {
   if (!WAL) return '';
   const E = ECO(); return WAL.canPay(E.prices.bike, 'bike', E.limits.bike);
 }
-function rentBike(ok) {
+// 🐴 借車點也可以租小馬（願望「有馬可以騎」）：先選要騎什麼，價錢、規矩和腳踏車一樣
+const ponyRental = () => !!(rentalColor && BIKE_MOD && BIKE_MOD.isPony(rentalColor));
+function openRental() {
+  if (coasterLocked()) return;
+  if (rentalColor) { rentBike(); return; }
+  const price = WAL ? ECO().prices.bike : 0;
+  $('#payBody').innerHTML = `<p class="pay-q">🚲 借車點：今天想騎什麼？${price ? `（一次 <b>${price}</b> 枚）` : ''}</p>
+    <div class="pay-btns"><button type="button" class="btn" data-ride="bike">🚲 借腳踏車</button><button type="button" class="btn" data-ride="pony">🐴 租小馬</button></div>
+    <p class="foot">小馬跑得跟腳踏車一樣快，一樣沿著自行車道騎，不能騎上船。</p>
+    <div class="pay-btns"><button type="button" class="btn ghost" data-ride="">取消</button></div>`;
+  $('#payBody').querySelectorAll('[data-ride]').forEach((x) => (x.onclick = () => { $('#payDlg').close(); if (x.dataset.ride) rentBike(false, x.dataset.ride); }));
+  openDlg('#payDlg');
+}
+function rentBike(ok, kind = 'bike') {
   if (coasterLocked()) return;
   if (!W || !BK) return;
-  if (rentalColor) { toast('你已經借車，可以繼續騎或按「歸還腳踏車」'); return; }
+  const pony = kind === 'pony' && BIKE_MOD && BIKE_MOD.PONIES, what = pony ? '租小馬' : '借腳踏車';
+  if (rentalColor) { toast(ponyRental() ? '你已經租了小馬，可以繼續騎或按「還小馬」' : '你已經借車，可以繼續騎或按「歸還腳踏車」'); return; }
   if (ferQ || coaQ || S.taking || CR.myCat || HM?.inRound() || GM?.hiding() || JOBS?.active) { toast('請先結束目前的活動或取消排隊，再借車'); return; }
   if (S.walking && !BK.near(CAM.walk.pos)) { toast('🚲 走到服務台旁的「借車點」再點車架借車'); return; }
   if (S.walking && (BAL && BAL.inBasket(CAM.walk.pos) || DUCK && DUCK.inBoat(CAM.walk.pos) || W.onBoat && W.onBoat(CAM.walk.pos.x, CAM.walk.pos.z))) return;
   const why = bikeCheck(); if (why) { toast('⛔ ' + why); return; }
-  if (ok !== true) { confirmPay('bike', WAL ? ECO().prices.bike : 0, '借腳踏車', () => rentBike(true)); return; }
-  if (WAL) { const E = ECO(); const bad = WAL.pay(E.prices.bike, 'bike', '借腳踏車', 'bike'); if (bad) { toast('⛔ ' + bad); return; } }
+  if (ok !== true) { confirmPay('bike', WAL ? ECO().prices.bike : 0, what, () => rentBike(true, kind)); return; }
+  if (WAL) { const E = ECO(); const bad = WAL.pay(E.prices.bike, 'bike', what, 'bike'); if (bad) { toast('⛔ ' + bad); return; } }
   if (!S.walking) enterWalk(BK.startSpot());
-  const colors = BK.colors, color = colors[Math.floor(Math.random() * colors.length)];
+  const colors = pony ? Object.keys(pony) : BK.colors, color = colors[Math.floor(Math.random() * colors.length)];
   rentalColor = color;
   store.set('bikeRental',color);
   mountBike(color);
+  if (pony) { toast(`🐴 租到${pony[color].name}了${WAL ? `（付 ${ECO().prices.bike} 枚）` : ''}！方向鍵騎馬，沿著藍色「自行車道」路牌可以騎上五座橋；可先下馬步行，或按「還小馬」結束租借`); return; }
   toast(`🚲 借到腳踏車了${WAL ? `（付 ${ECO().prices.bike} 枚）` : ''}！沿著藍色「自行車道」路牌騎，可以騎上五座橋；可先下車步行，或按「歸還腳踏車」結束租借`);
 }
 function mountBike(color) {
@@ -2066,7 +2081,7 @@ function dismountBike(quiet) {
   const id = myPlayerId(); if (id && PL) PL.setRide(id, null);
   if (NET && NET.setFx) NET.setFx({ ride: '' });
   syncBikeButtons();
-  if (!quiet) toast('已下車，腳踏車仍在租借中');
+  if (!quiet) toast(ponyRental() ? '已下馬，小馬還在租借中' : '已下車，腳踏車仍在租借中');
 }
 let rentalColor = store.get('bikeRental',null);
 const bikeNotice = '請先歸還腳踏車，再使用其他設施';
@@ -2081,7 +2096,9 @@ function bikeBlocksFacility(boundary=false) {
 function syncBikeButtons() {
   $('#bikeTools').hidden = !rentalColor;
   $('#bikeToggle').hidden = !S.walking;
-  $('#bikeToggle').textContent = S.bike ? '下車步行' : '繼續騎車';
+  const pony = ponyRental();
+  $('#bikeToggle').textContent = pony ? (S.bike ? '下馬步行' : '繼續騎馬') : (S.bike ? '下車步行' : '繼續騎車');
+  $('#bikeBtn').textContent = pony ? '還小馬' : '歸還腳踏車';
 }
 $('#bikeToggle').onclick = () => {
   if (!rentalColor || !S.walking) return;
@@ -2089,11 +2106,12 @@ $('#bikeToggle').onclick = () => {
 };
 $('#bikeBtn').onclick = () => {
   if (!rentalColor) return;
+  const pony = ponyRental();
   dismountBike(true);
   rentalColor=null;
   store.set('bikeRental',null);
   syncBikeButtons();
-  toast('已歸還腳踏車');
+  toast(pony ? '🐴 小馬還回去了，謝謝牠載你一程！' : '已歸還腳踏車');
 };
 syncBikeButtons();
 // 騎車不能上船、熱氣球、鴨子船：要先下車
@@ -2977,7 +2995,7 @@ function onCanvasUp(e) {
   if (S.mayorPick && MY) { const sp = MY.pickSpot(ray); if (sp) chooseLamp(sp); else toast('💡 點一個發亮的號碼；不想選了按「✕ 取消」'); return; }   // 市長任務：選路燈位置
   if (JOBS && JOBS.pick(ray)) return;             // 打工：沙灘清潔員撿垃圾（優先：垃圾後面剛好有地標或攤子時，也要撿得到垃圾）
   if (MY && MY.pickBoard(ray)) { openMayor(); return; }   // 市長任務看板
-  if (BK && BK.pick(ray)) { rentBike(); return; }   // 借車點：點車架借車
+  if (BK && BK.pick(ray)) { openRental(); return; }   // 借車點：點車架，選腳踏車或小馬
   if (SHOP && SHOP.pick(ray)) { openShop(); return; }   // 服飾店
   if (GM && GM.pick(ray)) return;                 // 釣魚區、躲貓貓
   if (COA && !S.coaster && (COA.kioskPick(ray) || (S.walking ? COA.carPick(ray) : COA.pick(ray)))) { coasterAct(); return; }
@@ -4001,7 +4019,7 @@ function webglOK() { try { const c = document.createElement('canvas'); return !!
 async function boot() {
   if (/[?&]fakedb\b/.test(location.search)) setTimeout(() => startPhone(), 1500);   // 測試：兩個分頁用假資料庫互打電話
   if (/[?&]debug\b/.test(location.search)) window.__dbg = { get FER() { return FER; }, get GM() { return GM; }, get W() { return W; }, CR, get CAM() { return CAM; }, get PL() { return PL; }, S, get BK() { return BK; }, get FW() { return FW; }, get DR() { return DR; }, get SW() { return SW; }, get NM() { return NM; }, get BAL() { return BAL; }, get COA() { return COA; }, get PIR() { return PIR; }, get XM() { return XM; }, CSND, get PH() { return PH; }, BGM, get DUCK() { return DUCK; }, get SG() { return SG; }, get FX() { return FX; }, get MY() { return MY; }, get IA() { return IA; }, get C() { return C; }, get JOBS() { return JOBS; }, get WAL() { return WAL; }, get GM() { return GM; }, get L() { return L; }, get K() { return K; }, get PL() { return PL; },
-    fn: { applyFx, openTemple, showTemplePanel, openPray, openJiaobei, openShoot, openFerris, boardFerris, endFerris, rideFerris, endFerris, petCat, catHead, openBubble, boardBoat, boatStatus, boardBalloon, balloonStatus, boardDuck, duckStatus, boardCoaster, coasterAct, coasterStatus, leaveCoaster, boardPirate, pirateAct, pirateStatus, leavePirate, openPirateShip, xmasAct, boardSleigh, leaveSleigh, rentBike, dismountBike, openShop, doDance, startMayorPick, endMayorPick, photoSpot, startTour, endTour, openGame, enterWalk, exitWalk, openIsland, openPhone, openFireworks, launchFirework, openDrones, droneShow, startDronePilot, openWallet, goAgency, openHideMenu } };   // 測試用（網址加 ?debug 才有）
+    fn: { applyFx, openRental, openTemple, showTemplePanel, openPray, openJiaobei, openShoot, openFerris, boardFerris, endFerris, rideFerris, endFerris, petCat, catHead, openBubble, boardBoat, boatStatus, boardBalloon, balloonStatus, boardDuck, duckStatus, boardCoaster, coasterAct, coasterStatus, leaveCoaster, boardPirate, pirateAct, pirateStatus, leavePirate, openPirateShip, xmasAct, boardSleigh, leaveSleigh, rentBike, dismountBike, openShop, doDance, startMayorPick, endMayorPick, photoSpot, startTour, endTour, openGame, enterWalk, exitWalk, openIsland, openPhone, openFireworks, launchFirework, openDrones, droneShow, startDronePilot, openWallet, goAgency, openHideMenu } };   // 測試用（網址加 ?debug 才有）
   bindPhotoBar();
   $('#closedScr').addEventListener('cancel', (e) => { if (document.body.classList.contains('closed')) e.preventDefault(); });   // 休市畫面按 Esc 關不掉
   checkHours(); setInterval(checkHours, 15000);   // 🕙 營業時間（休市就蓋上休市畫面）
@@ -4116,6 +4134,7 @@ async function boot() {
       BIKE_MOD = await import('./bike.js?v=20261208h');
       const rs = FX.freeSpot('center', 1.3, 1.7);
       BK = BIKE_MOD.createBikes(W, { spot: rs ? { x: rs.x, z: rs.z, face: rs.face } : null, islandName: (id) => (islandById(id) || {}).name || id, low: mobile || S.quality === 'low' });
+      syncBikeButtons();   // 🐴 租的是小馬：按鈕改成「還小馬」
       W.gates = [bikeGate, ...(W.gates || [])];
     } catch (e) { console.warn('腳踏車載入失敗', e); BK = null; }
     // 🎯 射氣球攤（老師交代）：放在「市長任務看板」原本那塊空地附近，整個攤子在馬路外面、不壓到腳踏車；看板另外找地方
