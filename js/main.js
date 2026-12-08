@@ -1,21 +1,21 @@
 // 115 鯉魚市集｜介面與流程
 import * as THREE from 'three';
-import { ROLES, OUTFITS, HATS } from './roles.js?v=20261208c';
-import { createMeowBox } from './meow.js?v=20261208c';
-import { createCoasterSound } from './coastersound.js?v=20261208c';
-import { createQr } from './qr.js?v=20261208c';
-import { createBgm, STYLES as BGM_STYLES } from './bgm.js?v=20261208c';
-import { installGuard } from './guard.js?v=20261208c';
-import { hasBadWord, checkMessage } from './badwords.js?v=20261208c';
-import { REACTIONS, REACTION_IDS, playReaction } from './cats.js?v=20261208c';
-import { createCatNet, SEATS, REST, CALL, pad } from './catnet.js?v=20261208c';
-import { createWallet } from './wallet.js?v=20261208c';
-import { createJobs } from './jobs.js?v=20261208c';
-import { createCoinPlan } from './coinplan.js?v=20261208c';
-import { createWish } from './wish.js?v=20261208c';
+import { ROLES, OUTFITS, HATS } from './roles.js?v=20261208d';
+import { createMeowBox } from './meow.js?v=20261208d';
+import { createCoasterSound } from './coastersound.js?v=20261208d';
+import { createQr } from './qr.js?v=20261208d';
+import { createBgm, STYLES as BGM_STYLES } from './bgm.js?v=20261208d';
+import { installGuard } from './guard.js?v=20261208d';
+import { hasBadWord, checkMessage } from './badwords.js?v=20261208d';
+import { REACTIONS, REACTION_IDS, playReaction } from './cats.js?v=20261208d';
+import { createCatNet, SEATS, REST, CALL, pad } from './catnet.js?v=20261208d';
+import { createWallet } from './wallet.js?v=20261208d';
+import { createJobs } from './jobs.js?v=20261208d';
+import { createCoinPlan } from './coinplan.js?v=20261208d';
+import { createWish } from './wish.js?v=20261208d';
 import { createPirateShip, piratePose } from './pirate.js';
-import { createHub } from './playhub.js?v=20261208c';
-import { isOpen, nowMin, minsToClose, minsToOpen, hhmm, OPEN, CLOSE } from './hours.js?v=20261208c';
+import { createHub } from './playhub.js?v=20261208d';
+import { isOpen, nowMin, minsToClose, minsToOpen, hhmm, OPEN, CLOSE } from './hours.js?v=20261208d';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +32,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const fmtH = (h) => { h = ((h % 24) + 24) % 24; return `${pad2(Math.floor(h))}:${pad2(Math.floor((h % 1) * 60))}`; };
 
 // 介面 Logo：低多邊形鯉魚（橘紅魚背、米白魚腹、魚頭朝右），首頁、怎麼逛、集章完成共用這一張
-const LOGO_SRC = 'assets/brand/koi-logo.png?v=20261208c';
+const LOGO_SRC = 'assets/brand/koi-logo.png?v=20261208d';
 const MASCOT = `<img src="${LOGO_SRC}" alt="115 鯉魚市集 Logo：低多邊形小鯉魚" decoding="async">`;
 
 let C = null;            // content.json
@@ -1330,7 +1330,7 @@ function openJiaobei() {
 async function openShoot() {
   if (bikeBlocksFacility()) return;
   if (S.ferris) return;
-  try { if (!SHOOT) { const { createShoot } = await import('./shoot.js?v=20261208c'); SHOOT = createShoot({ toast }); } } catch (e) { console.warn('射氣球載入失敗', e); toast('射氣球載入失敗，請重新整理'); return; }
+  try { if (!SHOOT) { const { createShoot } = await import('./shoot.js?v=20261208d'); SHOOT = createShoot({ toast }); } } catch (e) { console.warn('射氣球載入失敗', e); toast('射氣球載入失敗，請重新整理'); return; }
   if (bikeBlocksFacility()) return;
   closeBubble(); SHOOT.open();
 }
@@ -2028,7 +2028,7 @@ function kiteTick(t, dt) {
   const fly = !!(want && KITE_LIST[want] && S.walking && m && !S.bike && !S.coaster && W
     && W.ground(m.pos.x, m.pos.z) != null && !(W.wetAt && W.wetAt(m.pos.x, m.pos.z)) && !(W.onBoat && W.onBoat(m.pos.x, m.pos.z)) && !(DUCK && DUCK.inBoat(m.pos)) && !(BAL && BAL.inBasket(m.pos)));
   if (!fly) { if (kite) kite.show(false); if (kite && kite.kind !== want) { kite.dispose(); kite = null; } return; }
-  if (!KT) { if (!kiteLoading) { kiteLoading = true; import('./kite.js?v=20261208c').then((mod) => { KT = mod; }).catch((e) => console.warn('風箏載入失敗', e)); } return; }
+  if (!KT) { if (!kiteLoading) { kiteLoading = true; import('./kite.js?v=20261208d').then((mod) => { KT = mod; }).catch((e) => console.warn('風箏載入失敗', e)); } return; }
   if (kite && kite.kind !== want) { kite.dispose(); kite = null; }
   if (!kite) kite = KT.createKite(W.scene, want);
   kite.show(true);
@@ -2145,7 +2145,7 @@ function phoneDb() {
 }
 async function startPhone() {
   if (PH) return;
-  try { PHM = await import('./phone.js?v=20261208c'); } catch (e) { console.warn('遊戲電話載入失敗', e); return; }
+  try { PHM = await import('./phone.js?v=20261208d'); } catch (e) { console.warn('遊戲電話載入失敗', e); return; }
   const db = phoneDb(); if (!db) return;
   PH = PHM.createPhone(db, {
     name: () => FAKE_AS || (meProfile() || {}).name || '', where: whereAmI, toast,
@@ -2466,7 +2466,7 @@ $('#listBtn').addEventListener('click', () => { renderList(); openDlg('#listDlg'
 $('#searchBtn').addEventListener('click', () => { renderList(); openDlg('#listDlg'); $('#searchInput').focus(); });
 
 // ------------------------------------------------------------------ 說明
-// 網站版本號：從 main.js 網址的 ?v= 讀（例如 20261208c → 11/27 第 4 版），顯示在「⚙️ 設定」和「說明」最下面
+// 網站版本號：從 main.js 網址的 ?v= 讀（例如 20261208d → 11/27 第 4 版），顯示在「⚙️ 設定」和「說明」最下面
 const VER = (() => { try { return new URL(import.meta.url).searchParams.get('v') || ''; } catch (e) { return ''; } })();
 function verText() {
   const m = /^(\d{4})(\d{2})(\d{2})([a-z]*)$/.exec(VER); if (!m) return VER ? `版本 ${VER}` : '版本（本機測試）';
@@ -2726,6 +2726,7 @@ function onCanvasUp(e) {
   // 氣球彩蛋：點氣球就刺破（漫遊時也可以）；熱氣球刺不破
   ray.setFromCamera(ndc, W.camera);
   if (pirate && ray.intersectObject(pirate.sign, true).length) { openPirate($('#gl')); return; }
+  if (XM && XM.pick(ray)) { toast('🎅 Ho Ho Ho！聖誕快樂！麋鹿們要把禮物送到每一座島囉～'); return; }   // 點聖誕老公公的雪橇
   if (FX) { const bh = ray.intersectObjects(FX.balloons(), false)[0]; if (bh && bikeBlocksFacility()) return; if (bh && FX.pop(bh.object)) { balloonPopped(); return; } }
   if (S.ferris) return;                           // 🎡 坐摩天輪時：拖曳是轉頭，不點選東西
   if (FER && ray.intersectObjects(FER.boothPick, false)[0]) { openShoot(); return; }   // 🎯 射氣球攤（鳥瞰、漫遊都點得到）
@@ -3597,7 +3598,7 @@ const SWIM_ANGLE = 52;   // 🏊 海水浴場在循環挖寶島的方向（度�
 const TPL_ANGLE = 205;   // 🏛️ 福德祠的廟埕在服務台島的方向（度）：手作二島橋和美食島橋中間，外圍空曠的海面
 const FER_ANGLE = 50;    // 🎡 摩天輪平台在服務台島的方向（度）：運動島橋和循環島橋之間的海上
 const DR_ANGLE = 340;    // 無人機停機坪在服務台島的方向（度）：手作島橋和運動島橋之間的海上（避開風車和路口）
-let NM = null, FW = null, DR = null, SW = null, FW_SEEN = new Set();
+let NM = null, FW = null, DR = null, SW = null, XM = null, FW_SEEN = new Set();   // XM：🎅 耶誕夜（聖誕老公公的麋鹿雪橇、飄雪）
 let NET = null, COUNT = null, SG = null, FX = null, FA = null, IA = null, GM = null, FISHES = [], KIT = null;
 // 刺破氣球的彩蛋：每一顆都有一句話；第 5、10、20、50 顆有特別獎勵
 const POP_LINES = ['啵！氣球破掉了 🎈', '砰！嚇了小鯉魚一跳', '啵～裡面飄出一張小紙條：「祝你逛得開心！」', '砰！五彩紙片飛滿天', '啵！攤主說：「再來一顆？」', '砰！小心別嚇到旁邊的蝴蝶', '啵～聽說刺破很多顆會有驚喜…'];
@@ -3609,7 +3610,7 @@ function balloonPopped() {
 }
 function startNet() {
   const M = C.multiplayer; if (!M || !M.enabled || !M.firebase || !PL) return;
-  import('./net.js?v=20261208c').then(({ createNet }) => {
+  import('./net.js?v=20261208d').then(({ createNet }) => {
     NET = createNet(M.firebase, {
       myPos: () => PL.myPos(), upsert: (id, info, pos) => { ONLINE.set(id, String(info.name || '').slice(0, 16)); PL.upsert(id, info, pos); }, remove: (id) => { ONLINE.delete(id); PL.remove(id); },
       onCount: (c) => { COUNT = c; const el = $('#onlineChip'); el.hidden = false; $('#onlineCount').textContent = c.players; el.setAttribute('aria-label', `市集島上 ${c.players} 人，開著網站 ${c.viewers} 人，點一下看各身分人數`); },
@@ -3629,7 +3630,7 @@ function startNet() {
     if (JOBS) JOBS.attach(NET);
     watchLamps();
     startPhone();
-    import('./hidemp.js?v=20261208c').then(({ createHideMP }) => {
+    import('./hidemp.js?v=20261208d').then(({ createHideMP }) => {
       HM = createHideMP(NET, {
         toast, profile: meProfile, enterWalk: () => { if (!S.walking) enterWalk(); },
         walkPos: () => (S.walking ? CAM.walk.pos : null), posOf: (id) => PL.posOf(id),
@@ -3753,7 +3754,7 @@ function webglOK() { try { const c = document.createElement('canvas'); return !!
 // ------------------------------------------------------------------ 啟動
 async function boot() {
   if (/[?&]fakedb\b/.test(location.search)) setTimeout(() => startPhone(), 1500);   // 測試：兩個分頁用假資料庫互打電話
-  if (/[?&]debug\b/.test(location.search)) window.__dbg = { get FER() { return FER; }, get GM() { return GM; }, get W() { return W; }, CR, get CAM() { return CAM; }, get PL() { return PL; }, S, get BK() { return BK; }, get FW() { return FW; }, get DR() { return DR; }, get SW() { return SW; }, get NM() { return NM; }, get BAL() { return BAL; }, get COA() { return COA; }, CSND, get PH() { return PH; }, BGM, get DUCK() { return DUCK; }, get SG() { return SG; }, get FX() { return FX; }, get MY() { return MY; }, get IA() { return IA; }, get C() { return C; }, get JOBS() { return JOBS; }, get WAL() { return WAL; }, get GM() { return GM; }, get L() { return L; }, get K() { return K; }, get PL() { return PL; },
+  if (/[?&]debug\b/.test(location.search)) window.__dbg = { get FER() { return FER; }, get GM() { return GM; }, get W() { return W; }, CR, get CAM() { return CAM; }, get PL() { return PL; }, S, get BK() { return BK; }, get FW() { return FW; }, get DR() { return DR; }, get SW() { return SW; }, get NM() { return NM; }, get BAL() { return BAL; }, get COA() { return COA; }, get XM() { return XM; }, CSND, get PH() { return PH; }, BGM, get DUCK() { return DUCK; }, get SG() { return SG; }, get FX() { return FX; }, get MY() { return MY; }, get IA() { return IA; }, get C() { return C; }, get JOBS() { return JOBS; }, get WAL() { return WAL; }, get GM() { return GM; }, get L() { return L; }, get K() { return K; }, get PL() { return PL; },
     fn: { openTemple, showTemplePanel, openPray, openJiaobei, openShoot, openFerris, boardFerris, endFerris, rideFerris, endFerris, petCat, catHead, openBubble, boardBoat, boatStatus, boardBalloon, balloonStatus, boardDuck, duckStatus, boardCoaster, coasterAct, coasterStatus, leaveCoaster, rentBike, dismountBike, openShop, doDance, startMayorPick, endMayorPick, photoSpot, startTour, endTour, openGame, enterWalk, exitWalk, openIsland, openPhone, openFireworks, launchFirework, openDrones, droneShow, startDronePilot, openWallet, goAgency, openHideMenu } };   // 測試用（網址加 ?debug 才有）
   bindPhotoBar();
   $('#closedScr').addEventListener('cancel', (e) => { if (document.body.classList.contains('closed')) e.preventDefault(); });   // 休市畫面按 Esc 關不掉
@@ -3771,7 +3772,7 @@ async function boot() {
   if (Q.has('nogl') || !webglOK()) { textOnly(Q.has('nogl') ? '已切換為文字清單版' : '這台裝置無法顯示 3D 畫面'); applyTheme(); updateClock(); setInterval(updateClock, 10000); window.__ready = true; return; }
   let mods;
   try {
-    mods = await Promise.all([import('./world.js?v=20261208c'), import('./life.js?v=20261208c'), import('./cam.js?v=20261208c'), import('./players.js?v=20261208c'), import('./signs.js?v=20261208c'), import('./festival.js?v=20261208c'), import('./fauna.js?v=20261208c'), import('./interact.js?v=20261208c'), import('./games.js?v=20261208c')]);
+    mods = await Promise.all([import('./world.js?v=20261208d'), import('./life.js?v=20261208d'), import('./cam.js?v=20261208d'), import('./players.js?v=20261208d'), import('./signs.js?v=20261208d'), import('./festival.js?v=20261208d'), import('./fauna.js?v=20261208d'), import('./interact.js?v=20261208d'), import('./games.js?v=20261208d')]);
     const [{ createWorld, H: GROUND_H }, { createLife, makePerson }, { createCam }, { createPlayers }, { createSigns }, { createFestival }, { createFauna }, { createInteract }, { createGames, FISH }] = mods;
     GH = GROUND_H;
     const mobile = isLite();   // 手機和平板都用輕量版場景
@@ -3779,7 +3780,7 @@ async function boot() {
     W.renderer.setPixelRatio(Math.min(devicePixelRatio, S.quality === 'low' ? 1 : (mobile ? 1.5 : 2)));
     L = createLife(W, C, { halfPeople: mobile || S.quality === 'low', quality: S.quality });
     if (L.carp && L.carp.setOthers) L.carp.setOthers(() => (PL ? [...ONLINE.keys()].map((id) => PL.posOf(id)) : []));   // 鯉魚號第一排：別人坐著的位子不搶
-    try { const { createCats } = await import('./cats.js?v=20261208c'); K = createCats(W, C, { reduced: () => S.reduced }); } catch (e) { console.warn('島上的貓載入失敗', e); K = null; }
+    try { const { createCats } = await import('./cats.js?v=20261208d'); K = createCats(W, C, { reduced: () => S.reduced }); } catch (e) { console.warn('島上的貓載入失敗', e); K = null; }
     CAM = createCam(W, $('#gl'), { onZoom: showZoom, onIntro: (k) => { L.setDeck(k < .3 ? 1 : Math.max(0, 1 - (k - .3) / .25)); if (k > .55) $('.intro-title').classList.add('show'); } });
     CAM.S.reduced = S.reduced; CAM.S.mobile = isMobile();
     PL = createPlayers(W, GROUND_H); renderMe(); startNet();
@@ -3788,7 +3789,7 @@ async function boot() {
     W.canLeave = () => { const s = L.carp.status(); if (s.docked && s.gang) return true; if (performance.now() - lastBlockToast > 3000) { lastBlockToast = performance.now(); toast('⛔ 航行中請待在船上，靠港放下跳板後再下船'); } return false; };
     // 彩虹熱氣球：起降坪在服務台島西南邊海上（木棧道＋圓形停機坪）；用網路時間排班，大家看到同一顆
     try {
-      const { createBalloon } = await import('./balloon.js?v=20261208c');
+      const { createBalloon } = await import('./balloon.js?v=20261208d');
       BAL = createBalloon(W, { pier: { island: 'center', angle: BAL_ANGLE }, now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low' });
       W.islands.center.entryAngles.push(BAL_ANGLE * Math.PI / 180);   // 熱氣球棧道的入口
       W.balloon = BAL; W.gates = [balloonGate];
@@ -3796,7 +3797,7 @@ async function boot() {
     W.islands.center.entryAngles.push(DR_ANGLE * Math.PI / 180);   // 無人機停機坪棧道的入口（攤位、裝飾、燈柱都會讓開）
     // 🦆 鴨子船：停在益智島南側的棧道；一樣用網路時間排班
     try {
-      const { createDuckBoat } = await import('./duckboat.js?v=20261208c');
+      const { createDuckBoat } = await import('./duckboat.js?v=20261208d');
       DUCK = createDuckBoat(W, { island: 'puzzle', now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low' });
       W.islands.puzzle.entryAngles.push(70 * Math.PI / 180);    // 鴨子船棧道的入口（duckboat.js 的預設角度）
       W.duck = DUCK; W.gates = [...(W.gates || []), duckGate];
@@ -3804,39 +3805,39 @@ async function boot() {
     } catch (e) { console.warn('鴨子船載入失敗', e); DUCK = null; }
     // 🏊 循環海水浴場：循環挖寶島外側的沙灘，走階梯下去、走進水裡就自動游泳；晚上暫停開放
     try {
-      const { createSwim } = await import('./swim.js?v=20261208c');
+      const { createSwim } = await import('./swim.js?v=20261208d');
       SW = createSwim(W, { island: 'recycle', angle: SWIM_ANGLE, low: mobile || S.quality === 'low' });
       W.islands.recycle.entryAngles.push(SWIM_ANGLE * Math.PI / 180);   // 階梯入口：攤位、裝飾、燈柱都會讓開
     } catch (e) { console.warn('海水浴場載入失敗', e); SW = null; }
     // 🎡 摩天輪：服務台島東南邊海上的平台，木棧道走過去
     try {
-      const { createFerris } = await import('./ferris.js?v=20261208c');
+      const { createFerris } = await import('./ferris.js?v=20261208d');
       FER = createFerris(W, { makePerson, island: 'center', angle: FER_ANGLE, now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low' });
       W.islands.center.entryAngles.push(FER_ANGLE * Math.PI / 180);   // 摩天輪棧道的入口（攤位、裝飾、燈柱都會讓開）
       W.gates = [...(W.gates || []), ferrisGate];                       // 漫遊時從門口走進停在地面的鯉魚車廂
     } catch (e) { console.warn('摩天輪載入失敗', e); FER = null; }
     // 🏛️ 福德祠（土地公廟）：服務台島西南邊外圍新開的廟埕，木棧道走過去；拿香拜拜、擲筊
     try {
-      const { createTemple } = await import('./temple.js?v=20261208c');
+      const { createTemple } = await import('./temple.js?v=20261208d');
       TPL = createTemple(W, { makePerson, island: 'center', angle: TPL_ANGLE, low: mobile || S.quality === 'low' });
       W.islands.center.entryAngles.push(TPL_ANGLE * Math.PI / 180);   // 廟埕棧道的入口（攤位、裝飾、燈柱都會讓開）
     } catch (e) { console.warn('福德祠載入失敗', e); TPL = null; }
     // 🎢 雲霄飛車：軌道支柱的位置先保留（裝飾不會擺在那裡）
     try {
-      const { createCoaster } = await import('./coaster.js?v=20261208c');
+      const { createCoaster } = await import('./coaster.js?v=20261208d');
       COA = createCoaster(W, { now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low' });
       { const I = W.islands.sport, e = COA.station.land; I.entryAngles.push(Math.atan2(e.z - I.pos.z, e.x - I.pos.x)); }   // 雲霄飛車月台棧道的入口
       W.coaster = COA; W.coasterMe = () => (S.coaster ? COA.seatPose(S.coaster.seat) : null);
       COA.setSeatFor((id) => fxSeat.get(id));
     } catch (e) { console.warn('雲霄飛車載入失敗', e); COA = null; }
     // 🏛️ 市長任務：路燈候選位置先保留（裝飾不會擺在那裡）
-    try { const { createMayor } = await import('./mayor.js?v=20261208c'); MY = createMayor(W, { low: mobile || S.quality === 'low' }); } catch (e) { console.warn('市長任務載入失敗', e); MY = null; }
-    KIT = await import('./kit.js?v=20261208c');
-    SG = createSigns(W, C, GROUND_H, { makePerson, rng: (await import('./kit.js?v=20261208c')).rng, low: mobile || S.quality === 'low' });
-    FX = createFestival(W, C, GROUND_H, { makePerson, rng: (await import('./kit.js?v=20261208c')).rng, low: mobile || S.quality === 'low', avoid: [...(BAL ? BAL.avoid : []), ...(FER ? FER.avoid : []), ...(TPL ? TPL.avoid : []), ...(DUCK ? DUCK.avoid : []), ...(MY ? MY.avoid : []), ...(COA ? COA.avoid : []), ...SG.signs.map((s) => s.g.position), ...Object.values(W.islands).flatMap((I) => (I.trees || []).filter((tr) => tr.visible).map((tr) => tr.position.clone().add(I.pos)))], carp: L.carp });
+    try { const { createMayor } = await import('./mayor.js?v=20261208d'); MY = createMayor(W, { low: mobile || S.quality === 'low' }); } catch (e) { console.warn('市長任務載入失敗', e); MY = null; }
+    KIT = await import('./kit.js?v=20261208d');
+    SG = createSigns(W, C, GROUND_H, { makePerson, rng: (await import('./kit.js?v=20261208d')).rng, low: mobile || S.quality === 'low' });
+    FX = createFestival(W, C, GROUND_H, { makePerson, rng: (await import('./kit.js?v=20261208d')).rng, low: mobile || S.quality === 'low', avoid: [...(BAL ? BAL.avoid : []), ...(FER ? FER.avoid : []), ...(TPL ? TPL.avoid : []), ...(DUCK ? DUCK.avoid : []), ...(MY ? MY.avoid : []), ...(COA ? COA.avoid : []), ...SG.signs.map((s) => s.g.position), ...Object.values(W.islands).flatMap((I) => (I.trees || []).filter((tr) => tr.visible).map((tr) => tr.position.clone().add(I.pos)))], carp: L.carp });
     FX.setPeople(() => { const a = []; if (S.walking && CAM && CAM.walk) a.push(CAM.walk.pos); if (PL) for (const id of ONLINE.keys()) { const p = PL.posOf(id); if (p) a.push(p); } return a; });   // 🚶 表演者繞開人走
     // 🏮 夜市燈火：燈籠串、攤位燈、島邊小燈、每座島的大暖燈（天黑才亮）
-    try { const { createNightMarket } = await import('./nightlights.js?v=20261208c'); const nmPaths = [], nmLamps = [];
+    try { const { createNightMarket } = await import('./nightlights.js?v=20261208d'); const nmPaths = [], nmLamps = [];
       if (BAL && BAL.dir) { const I = W.islands.center, d = BAL.dir, ang = Math.atan2(d.z, d.x), e = I.top(ang) * .97; nmPaths.push({ a: { x: I.pos.x + d.x * e, z: I.pos.z + d.z * e }, b: { x: BAL.pad.x - d.x * 3.2, z: BAL.pad.z - d.z * 3.2 }, w: .75 }); }   // 熱氣球木棧道
       { const I = W.islands.center, ang = DR_ANGLE * Math.PI / 180, c = Math.cos(ang), sn = Math.sin(ang), e = I.top(ang); nmPaths.push({ a: { x: I.pos.x + c * e * .97, z: I.pos.z + sn * e * .97 }, b: { x: I.pos.x + c * (e + 1.3), z: I.pos.z + sn * (e + 1.3) }, w: .55 }); }   // 無人機停機坪木棧道
       if (COA && COA.station.land) nmPaths.push({ a: COA.station.land, b: COA.station.exit, w: .8 });                                                                   // 雲霄飛車月台棧道
@@ -3845,16 +3846,22 @@ async function boot() {
       NM = createNightMarket(W, { signs: SG.signs, low: mobile || S.quality === 'low', paths: nmPaths, lampSpots: nmLamps, glow: BAL && BAL.edgeLampM ? [{ m: BAL.edgeLampM, max: 2.4, min: .2 }] : [] }); } catch (e) { console.warn('夜市燈火載入失敗', e); NM = null; }
     try { setupTorch(); } catch (e) { console.warn("手電筒載入失敗", e); }
     // 🎆 煙火船：花鯉魚幣放煙火（停在市集北邊、鯉魚山後面的外海，鯉魚號航線的外側）
-    try { const { createFireworks } = await import('./fireworks.js?v=20261208c'); FW = createFireworks(W, { now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low', snd: SND, site: { x: 0, z: -51 } }); $('#fwBtn').hidden = false; fwListen(); } catch (e) { console.warn('煙火載入失敗', e); FW = null; }
+    try { const { createFireworks } = await import('./fireworks.js?v=20261208d'); FW = createFireworks(W, { now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low', snd: SND, site: { x: 0, z: -51 } }); $('#fwBtn').hidden = false; fwListen(); } catch (e) { console.warn('煙火載入失敗', e); FW = null; }
+    // 🎅 耶誕夜（12 月晚上限定）：聖誕老公公駕著麋鹿雪橇從天上飛過、飄雪；免費的節目，不用操作
+    try {
+      const { createXmas } = await import('./xmas.js?v=20261208d');
+      XM = createXmas(W, { now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low' });
+      XM.onShow(() => { if (S.xmasHinted || S.intro) return; S.xmasHinted = true; setTimeout(() => toast('🎅 抬頭看！聖誕老公公駕著麋鹿雪橇從天上飛過來了～ 聖誕快樂！'), 600); });
+    } catch (e) { console.warn('耶誕夜載入失敗', e); XM = null; }
     // 🚁 無人機：基地是服務台島旁海上的小停機坪（像熱氣球一樣用木棧道走過去）；燈光秀在北邊夜空（煙火船旁邊）
     try {
-      const { createDrones } = await import('./drones.js?v=20261208c');
+      const { createDrones } = await import('./drones.js?v=20261208d');
       DR = createDrones(W, { now: () => (NET ? NET.now() : Date.now()), low: mobile || S.quality === 'low', pier: { island: 'center', angle: DR_ANGLE }, showSite: { x: 0, z: -40 }, onShotKey: () => droneShot() });
       $('#drBtn').hidden = false;
     } catch (e) { console.warn('無人機載入失敗', e); DR = null; }
     // 🚲 借車點與環島自行車道（車架放在服務台島的空地；車道沿著原本的石板環路）
     try {
-      BIKE_MOD = await import('./bike.js?v=20261208c');
+      BIKE_MOD = await import('./bike.js?v=20261208d');
       const rs = FX.freeSpot('center', 1.3, 1.7);
       BK = BIKE_MOD.createBikes(W, { spot: rs ? { x: rs.x, z: rs.z, face: rs.face } : null, islandName: (id) => (islandById(id) || {}).name || id, low: mobile || S.quality === 'low' });
       W.gates = [bikeGate, ...(W.gates || [])];
@@ -3868,7 +3875,7 @@ async function boot() {
     if (MY) { const bp = FER && FER.boothPos ? FER.boothPos() : null, okB = (p) => p && !(bp && Math.hypot(p.x - bp.x, p.z - bp.z) < 2.2); let ms = FX.freeSpot('center', .9, 1.2); if (!okB(ms)) ms = FX.freeSpot('center', .6, .9); if (!okB(ms)) ms = boardSpotScan(); MY.placeBoard(ms ? { x: ms.x, z: ms.z, face: ms.face } : null); MY.setLamps(lampState()); }   // 找不到大空地就放寬條件，不要用固定的備用位置（會立在車道上）
     // 👕 服飾店（服務台島的小攤子）
     try {
-      STY = await import('./style.js?v=20261208c');
+      STY = await import('./style.js?v=20261208d');
       const ss = FX.freeSpot('center', 1.1, 1.5);
       SHOP = STY.createShop(W, { spot: ss ? { x: ss.x, z: ss.z, face: ss.face } : null, low: mobile || S.quality === 'low' });
       applyLook();
@@ -3886,7 +3893,7 @@ async function boot() {
       }
       return best;
     });
-    FA = createFauna(W, { H: GROUND_H, rng: (await import('./kit.js?v=20261208c')).rng });
+    FA = createFauna(W, { H: GROUND_H, rng: (await import('./kit.js?v=20261208d')).rng });
     IA = createInteract(W, C, GROUND_H, {
       toast, bikeBlocksFacility, carp: L.carp,
       toastIf: (m) => { if (!S.intro) toast(m); },
@@ -3991,6 +3998,7 @@ async function boot() {
     if (COA) { COA.update(W.state.n); coasterTick(); coasterQueueTick(performance.now()); }
     if (NM) NM.update(W.state.n, t);
     if (FW) FW.update(dt, W.state.n);
+    if (XM) XM.update(dt, W.state.n, W.camera.position);
     if (DR) DR.update(dt, W.state.n);
     if (SW) { const m = S.walking && PL ? PL.me() : null; SW.update(dt, t, W.state.n, m ? { pos: CAM.walk.pos, moving: m.moving > 0 } : null, W.camera, toast); }
     torchTick();   // 帶入天黑程度：晚上雲霄飛車和鯉魚山會亮
