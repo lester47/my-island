@@ -10,6 +10,7 @@ const TEACHER = [
   {
     h: '🎢 遊樂設施', items: [
       { k: 'pirateShip', icon: '🏴‍☠️', name: '鯉魚海盜船', d: '選座位上船，大擺盪到 55 度', p: 'pirateShip' },
+      { k: 'sleigh', icon: '🎅', name: '聖誕雪橇（12 月晚上限定）', d: '坐在聖誕老公公旁邊，飛過五座島上空', p: 'sleigh' },
       { k: 'coaster', icon: '🎢', name: '鯉魚雲霄飛車', d: '繞五座島外緣上空，有大迴圈', p: 'coaster' },
       { k: 'ferris', icon: '🎡', name: '鯉魚摩天輪', d: '服務台島東南邊的海上平台', p: 'ferris' },
       { k: 'balloon', icon: '🎈', name: '彩虹熱氣球', d: '從服務台島西南邊的起降坪升空', p: 'balloon' },
