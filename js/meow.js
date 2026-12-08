@@ -118,6 +118,9 @@ export function createMeowBox() {
   function boom(o = {}) {
     const c = ready(); if (!c) return; const t = c.currentTime + (o.delay || 0), v = o.vol ?? 1;
     noise(c, t, 1.6, 'lowpass', 160, .9 * v, 1.2); noise(c, t, .35, 'bandpass', 900, .35 * v);
+    { const os = c.createOscillator(), g = c.createGain(); os.type = 'sine'; os.frequency.setValueAtTime(75, t); os.frequency.exponentialRampToValueAtTime(30, t + .6);   // 胸口感受到的「咚」
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55 * v, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + .9); os.connect(g); g.connect(master); os.start(t); os.stop(t + 1); }
+    noise(c, t + .25, 2.4, 'lowpass', 90, .35 * v, 1);                                   // 遠處山谷的回音
     if (o.crackle) for (let i = 0; i < 14; i++) noise(c, t + .5 + Math.random() * 1.4, .05, 'highpass', 3000, .12 * v);
   }
 
