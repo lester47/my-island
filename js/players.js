@@ -153,7 +153,7 @@ export function createPlayers(W, H) {
       const rs = p.id !== meId ? (W.balloon && W.balloon.riderSpot(p.target, p.id)) || (W.duck && W.duck.riderSpot(p.target, p.id)) || null : null;
       if (rs) p.pos.copy(rs);
       // 🎢 坐雲霄飛車：自己由主程式給座位；其他人在列車附近就排進座位（網路位置有延遲）
-      const cs = p.id === meId ? (walking && W.coasterMe ? W.coasterMe() : null) : (W.coaster ? W.coaster.riderSpot(p.target, p.id) : null);
+      const cs = p.id === meId ? (walking ? (W.coasterMe && W.coasterMe()) || (W.pirateMe && W.pirateMe()) || null : null) : (W.coaster && W.coaster.riderSpot(p.target, p.id)) || (W.pirate && W.pirate.riderSpot(p.target, p.id)) || null;   // 🏴‍☠️ 海盜船也一樣
       if (cs && p.id !== meId) { p.pos.copy(cs.pos); p.moving = 0; }
       // 其他人在熱氣球籃子裡：站著不動（位置變動是熱氣球在飛，不是在走路）
       if (p.id !== meId && ((W.balloon && (rs || W.balloon.inBasket(p.pos))) || (W.duck && W.duck.inBoat(p.pos)))) p.moving = 0;
@@ -181,7 +181,7 @@ export function createPlayers(W, H) {
       if (cs) {
         // 🎢 坐好、腳往前伸；往下衝的時候雙手舉高
         for (const l of p.P.legs) l.rotation.x = -Math.PI / 2 + .25;
-        const up = W.coaster && W.coaster.thrill();
+        const up = cs.up != null ? cs.up : W.coaster && W.coaster.thrill();   // 海盜船的座位自己帶「盪到高點」
         p.P.arms[0].rotation.set(up ? Math.PI * .95 : -.6, 0, up ? -.25 : -.1); p.P.arms[1].rotation.set(up ? Math.PI * .95 : -.6, 0, up ? .25 : .1);
       } else if (p.ride) {
         // 騎車：人物抬高到車座，邊騎邊踩；車輪和踏板跟著速度轉
