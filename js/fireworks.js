@@ -1,9 +1,10 @@
 // 🎆 煙火：花鯉魚幣在「煙火船」放煙火，全市集的人都看得到
 // - 12 種花樣：菊花、牡丹、金柳、椰子樹、愛心、星星、笑臉、彩虹環、環中環、鯉魚、十字分裂、滿天星
-// - 每顆火花都會拖出一條彩色的光線（尾巴越後面越淡），爆開時有閃光照亮海面
+// - 像真的煙火：火花一爆開白熱發亮、被空氣阻力很快減速、再被重力拉著往下垂（拖出彎彎的發光尾巴），
+//   每顆燒完的時間不一樣、快熄滅時會閃爍；爆開後留下一團被照亮的煙，閃光照亮海面；聲音照距離晚一點才到
 // - 用「種子＋網路時間」決定花樣，所以大家看到同一場煙火
 import * as THREE from 'three';
-import { TAU, rng } from './kit.js?v=20261208g';
+import { TAU, rng } from './kit.js?v=20261208h';
 
 export const FW_KINDS = [
   { id: 'mum', icon: '🌼', name: '菊花' },
@@ -21,8 +22,8 @@ export const FW_KINDS = [
 ];
 const KIND_IDS = FW_KINDS.map((k) => k.id);
 const PAL = ['#ff3355', '#ff8a1f', '#ffd21f', '#4dff6a', '#22d6ff', '#4d7bff', '#b45cff', '#ff4fd8', '#ffffff', '#7dfff0'];
-const HN = 9;                    // 每顆火花記住 9 個舊位置 → 拖出一條線
-const REC = .03;                 // 每 0.03 秒記一次位置
+const HN = 10;                   // 每顆火花記住 10 個舊位置 → 拖出一條發光的尾巴
+const REC = .045;                // 每 0.045 秒記一次位置（尾巴比較長）
 
 export function createFireworks(W, opts = {}) {
   const { scene } = W, low = !!opts.low, now = opts.now || (() => Date.now()), snd = opts.snd || null;
@@ -77,25 +78,32 @@ export function createFireworks(W, opts = {}) {
     P.hist.copyWithin(i * HN * 3, j * HN * 3, (j + 1) * HN * 3);
   }
 
-  // ------------------------------------------------ 畫：火花頭（發光圓點）＋拖尾線（線段）
+  // ------------------------------------------------ 畫：火花頭＋尾巴，全部用柔和的發光點（像長時間曝光的照片，尾巴是一道光，不是細線）
+  const PER = low ? HN : HN * 2 - 1;            // 每顆火花畫幾個點：頭＋每個舊位置（高畫質再加中間點，尾巴更連續）
   const headGeo = new THREE.BufferGeometry();
-  const hPos = new Float32Array(CAP * 3), hCol = new Float32Array(CAP * 4), hSize = new Float32Array(CAP);
+  const hPos = new Float32Array(CAP * PER * 3), hCol = new Float32Array(CAP * PER * 4), hSize = new Float32Array(CAP * PER);
   headGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3).setUsage(THREE.DynamicDrawUsage));
   headGeo.setAttribute('rgba', new THREE.BufferAttribute(hCol, 4).setUsage(THREE.DynamicDrawUsage));
   headGeo.setAttribute('size', new THREE.BufferAttribute(hSize, 1).setUsage(THREE.DynamicDrawUsage));
   const headMat = new THREE.ShaderMaterial({
     uniforms: { uScale: { value: 400 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'attribute vec4 rgba; attribute float size; uniform float uScale; varying vec4 vC; void main(){ vC = rgba; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = clamp(size * uScale / -mv.z, 1.5, 64.0); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying vec4 vC; void main(){ vec2 d = gl_PointCoord - .5; float r = length(d); float a = smoothstep(.5, .0, r); a = a * a + smoothstep(.18, .0, r) * .8; gl_FragColor = vec4(vC.rgb * vC.a * a, 1.0); }',
+    vertexShader: 'attribute vec4 rgba; attribute float size; uniform float uScale; varying vec4 vC; void main(){ vC = rgba; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = clamp(size * uScale / -mv.z, 1.0, 72.0); gl_Position = projectionMatrix * mv; }',
+    // 中心白熱、外圈一層顏色光暈（越亮的火花中心越白）
+    fragmentShader: 'varying vec4 vC; void main(){ vec2 d = gl_PointCoord - .5; float r = length(d) * 2.0; float halo = exp(-r * r * 4.0); float core = exp(-r * r * 30.0); vec3 c = vC.rgb * halo + mix(vC.rgb, vec3(1.0), .65) * core * 1.4; gl_FragColor = vec4(c * vC.a, 1.0); }',
   });
   const heads = new THREE.Points(headGeo, headMat); heads.frustumCulled = false; heads.renderOrder = 5; scene.add(heads);
-  const SEG = HN - 1;
-  const trailGeo = new THREE.BufferGeometry();
-  const tPos = new Float32Array(CAP * SEG * 2 * 3), tCol = new Float32Array(CAP * SEG * 2 * 3);
-  trailGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3).setUsage(THREE.DynamicDrawUsage));
-  trailGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const trailMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  const trails = new THREE.LineSegments(trailGeo, trailMat); trails.frustumCulled = false; trails.renderOrder = 4; scene.add(trails);
+  // 🌫️ 煙：爆開後留下一團慢慢飄走、慢慢變淡的煙；剛爆開時被火光照成彩色
+  const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (let k = 0; k < 14; k++) { const px = 40 + Math.random() * 48, py = 40 + Math.random() * 48, r = 18 + Math.random() * 26; const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } return new THREE.CanvasTexture(c); })();
+  const SMOKE_N = low ? 18 : 40, smokes = [];
+  for (let i = 0; i < SMOKE_N; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0, color: '#555a66' })); sp.visible = false; sp.renderOrder = 3; scene.add(sp); smokes.push({ s: sp, t: 99, life: 8, v: new THREE.Vector3(), tint: new THREE.Color(), s0: 3 }); }
+  const SMOKE_GRAY = new THREE.Color('#4a4f5c');
+  function puff(o, c, R) {
+    for (let k = 0; k < (low ? 4 : 7); k++) {
+      const m = smokes.reduce((a, b) => (b.t > a.t ? b : a)); m.t = 0; m.life = 6 + R() * 4; m.s0 = 4 + R() * 4;
+      m.s.position.set(o.x + (R() - .5) * 8, o.y + (R() - .5) * 6, o.z + (R() - .5) * 8); m.v.set(.5 + R() * .4, .15 + R() * .2, (R() - .5) * .3);
+      m.tint.copy(c); m.s.material.rotation = R() * TAU; m.s.visible = true;
+    }
+  }
   // 爆開的閃光：一個大光暈＋一盞會很快變暗的燈（照亮海面和島）
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const flashes = [];
@@ -106,11 +114,12 @@ export function createFireworks(W, opts = {}) {
   // ------------------------------------------------ 花樣
   const V = new THREE.Vector3(), U = new THREE.Vector3(), Rr = new THREE.Vector3(), F = new THREE.Vector3();
   const pick = (R) => PAL[Math.floor(R() * PAL.length)];
-  const SP = 1.25;   // 離得比較遠：整體放大一點
+  const SP = 3.3;    // 爆開的初速（m/s 倍數）：真的煙火一開始很快，再被空氣阻力迅速減速
   const sphereDir = (R) => { const u = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - u * u); return V.set(Math.cos(a) * s, u, Math.sin(a) * s); };
   // 平面圖案（愛心、星星…）要面對看的人：用鏡頭方向算出「右」和「上」
   function facing() { W.camera.getWorldDirection(F); F.y = 0; if (F.lengthSq() < 1e-4) F.set(0, 0, -1); F.normalize(); Rr.set(-F.z, 0, F.x); U.set(0, 1, 0); }
-  function planar(o, pts, speed, c, opt) { facing(); for (const [px, py] of pts) spawn(o.x, o.y, o.z, (Rr.x * px) * speed, py * speed, (Rr.z * px) * speed, typeof c === 'function' ? c(px, py) : c, opt); }
+  // 平面圖案用「線性」阻力（形狀才不會被拉歪）：flag 8
+  function planar(o, pts, speed, c, opt) { facing(); const op = { ...opt, flag: (opt.flag || 0) | 8 }; for (const [px, py] of pts) spawn(o.x, o.y, o.z, (Rr.x * px) * speed, py * speed, (Rr.z * px) * speed, typeof c === 'function' ? c(px, py) : c, op); }
   const burstFns = {
     mum(o, R) { const c = pick(R), N = low ? 90 : 160; for (let i = 0; i < N; i++) { sphereDir(R); const s = 10 + R() * 1.5; spawn(o.x, o.y, o.z, V.x * s, V.y * s, V.z * s, c, { life: 2.2 + R() * .4, c2: '#ffd27a', trail: 1.2 }); } },
     peony(o, R) { const a = pick(R), b = pick(R), N = low ? 100 : 180; for (let i = 0; i < N; i++) { sphereDir(R); const s = 9 + R() * 2; spawn(o.x, o.y, o.z, V.x * s, V.y * s, V.z * s, i % 2 ? a : b, { life: 1.8 + R() * .5, trail: .6, flag: R() < .3 ? 1 : 0 }); } },
@@ -145,11 +154,16 @@ export function createFireworks(W, opts = {}) {
   let listener = new THREE.Vector3();
   function boomSound(o, crackle) {
     if (!snd) return; const d = listener.distanceTo(o), vol = Math.max(.12, Math.min(1, 26 / (d + 6)));
-    snd.boom({ delay: Math.min(.35, d / 340), vol, crackle });
+    snd.boom({ delay: Math.min(.9, d / 340), vol, crackle });   // 聲音比光慢：離越遠越晚聽到
   }
   function burst(o, kind, R) {
     o.crackle = false; const n0 = n; (burstFns[kind] || burstFns.mum)(o, R);
-    for (let i = n0; i < n; i++) { P.v[i * 3] *= SP; P.v[i * 3 + 1] *= SP; P.v[i * 3 + 2] *= SP; P.size[i] *= 1.2; }
+    for (let i = n0; i < n; i++) {
+      const lin = P.flag[i] & 8, k = lin ? 1.3 : SP * (.9 + R() * .2);       // 圖案保持形狀；一般火花速度有點參差，比較自然
+      P.v[i * 3] *= k; P.v[i * 3 + 1] *= k; P.v[i * 3 + 2] *= k;
+      P.life[i] *= .8 + R() * .45; P.size[i] *= 1.1;                            // 每顆燒完的時間不一樣
+    }
+    puff(o, col.set(PAL[Math.floor(R() * 8)]), R);
     const f = flashes.find((q) => q.t > .5) || flashes[0]; f.t = 0; f.s.position.copy(o); f.s.visible = true;
     const fc = col.set(PAL[Math.floor(R() * 8)]); f.s.material.color.copy(fc).lerp(col2.set('#ffffff'), .5);
     light.position.copy(o); light.color.copy(f.s.material.color); lightK = 1;
@@ -157,7 +171,7 @@ export function createFireworks(W, opts = {}) {
   }
   function fireShell(s) {
     const p = tubeTop(s.tube), R = rng(s.seed);
-    const h = 26 + R() * 10, side = (R() - .5) * 10, side2 = (R() - .5) * 6;
+    const h = 33 + R() * 10, side = (R() - .5) * 10, side2 = (R() - .5) * 6;   // 爆開的高度：火花飛得比較遠，要爆高一點
     s.p = p.clone(); s.v = new THREE.Vector3(side * .25, Math.sqrt(2 * 9.8 * (h - p.y)) * .98, side2 * .25); s.R = R;
     s.head = spawn(p.x, p.y, p.z, 0, 0, 0, '#ffe2a0', { life: 99, trail: 1.6, flag: 4, size: .7 });
     s.fired = true;
@@ -212,8 +226,14 @@ export function createFireworks(W, opts = {}) {
       }
       const i3 = i * 3;
       if (!(P.flag[i] & 4)) {
-        const dr = Math.exp(-P.drag[i] * dt);
-        P.v[i3] *= dr; P.v[i3 + 1] = P.v[i3 + 1] * dr - P.grav[i] * dt; P.v[i3 + 2] *= dr;
+        if (P.flag[i] & 8) {                                                  // 圖案：線性阻力（形狀不變形）
+          const dr = Math.exp(-P.drag[i] * dt);
+          P.v[i3] *= dr; P.v[i3 + 1] = P.v[i3 + 1] * dr - P.grav[i] * dt; P.v[i3 + 2] *= dr;
+        } else {                                                              // 真的空氣阻力：跟速度平方成正比 → 一開始衝很快、很快慢下來，最後慢慢往下垂
+          const vx = P.v[i3], vy = P.v[i3 + 1], vz = P.v[i3 + 2], sp = Math.hypot(vx, vy, vz), kq = P.drag[i] * .17;
+          const dr = 1 / (1 + kq * sp * dt);
+          P.v[i3] = vx * dr; P.v[i3 + 1] = vy * dr - P.grav[i] * 3.1 * dt; P.v[i3 + 2] = vz * dr;
+        }
         P.x[i3] += P.v[i3] * dt; P.x[i3 + 1] += P.v[i3 + 1] * dt; P.x[i3 + 2] += P.v[i3 + 2] * dt;
       }
       // 記錄位置（拖尾）
@@ -221,31 +241,53 @@ export function createFireworks(W, opts = {}) {
       const hb = i * HN * 3;
       if (P.rec[i] >= REC * P.tl[i]) { P.rec[i] = 0; P.hist.copyWithin(hb + 3, hb, hb + (HN - 1) * 3); if (P.hn[i] < HN) P.hn[i]++; }
       P.hist[hb] = P.x[i3]; P.hist[hb + 1] = P.x[i3 + 1]; P.hist[hb + 2] = P.x[i3 + 2];
-      // 顏色：慢慢從 c 變成 c2，最後 30% 淡出；閃爍的忽明忽暗
-      const k = P.age[i] / P.life[i], fade = P.flag[i] & 4 ? 1 : k > .7 ? 1 - (k - .7) / .3 : 1;
-      let br = fade * (P.flag[i] & 1 ? (Math.random() < .5 ? 1.4 : .25) : 1);
-      const ck = Math.min(1, k * 1.3), r = P.c[i3] + (P.c2[i3] - P.c[i3]) * ck, g = P.c[i3 + 1] + (P.c2[i3 + 1] - P.c[i3 + 1]) * ck, b = P.c[i3 + 2] + (P.c2[i3 + 2] - P.c[i3 + 2]) * ck;
+      // 顏色：剛爆開白熱 → 本色 → 慢慢變成 c2；最後 25% 快燒完：忽明忽暗、變暗變紅橘，熄掉
+      const k = P.age[i] / P.life[i], rocket = P.flag[i] & 4;
+      let fade = rocket ? 1 : k > .75 ? 1 - (k - .75) / .25 : 1;
+      if (!rocket && k > .75) fade *= .55 + Math.random() * .7;
+      let br = fade * (P.flag[i] & 1 ? (Math.random() < .5 ? 1.5 : .2) : 1);
+      const ck = Math.min(1, k * 1.3), hot = rocket ? 0 : Math.max(0, 1 - P.age[i] / .12);
+      let r = P.c[i3] + (P.c2[i3] - P.c[i3]) * ck, g = P.c[i3 + 1] + (P.c2[i3 + 1] - P.c[i3 + 1]) * ck, b = P.c[i3 + 2] + (P.c2[i3 + 2] - P.c[i3 + 2]) * ck;
+      if (hot > 0) { r += (1 - r) * hot; g += (1 - g) * hot; b += (1 - b) * hot; br *= 1 + hot * 1.5; }
+      if (k > .8 && !rocket) { const e = (k - .8) / .2; g *= 1 - e * .35; b *= 1 - e * .6; }   // 燒到最後偏紅橘
       const day = night < .5 ? 1.25 : 1;
-      hPos[w * 3] = P.x[i3]; hPos[w * 3 + 1] = P.x[i3 + 1]; hPos[w * 3 + 2] = P.x[i3 + 2];
-      hCol[w * 4] = r; hCol[w * 4 + 1] = g; hCol[w * 4 + 2] = b; hCol[w * 4 + 3] = br * 1.6 * day; hSize[w] = P.size[i] * (k < .06 ? 1.8 : 1);
-      // 拖尾線段
-      const hn = P.hn[i], tb = w * SEG * 6;
-      for (let s = 0; s < SEG; s++) {
-        const o = tb + s * 6;
-        if (s >= hn - 1 || hn < 2) { for (let z = 0; z < 6; z++) { tPos[o + z] = 0; tCol[o + z] = 0; } continue; }
-        const a = hb + s * 3, b2 = hb + (s + 1) * 3;
-        tPos[o] = P.hist[a]; tPos[o + 1] = P.hist[a + 1]; tPos[o + 2] = P.hist[a + 2];
-        tPos[o + 3] = P.hist[b2]; tPos[o + 4] = P.hist[b2 + 1]; tPos[o + 5] = P.hist[b2 + 2];
-        const f0 = (1 - s / SEG) * fade * day, f1 = (1 - (s + 1) / SEG) * fade * day;
-        tCol[o] = r * f0; tCol[o + 1] = g * f0; tCol[o + 2] = b * f0; tCol[o + 3] = r * f1; tCol[o + 4] = g * f1; tCol[o + 5] = b * f1;
+      if (w + PER > CAP * PER) { i++; continue; }
+      // 頭
+      let o = w * 3, o4 = w * 4;
+      hPos[o] = P.x[i3]; hPos[o + 1] = P.x[i3 + 1]; hPos[o + 2] = P.x[i3 + 2];
+      hCol[o4] = r; hCol[o4 + 1] = g; hCol[o4 + 2] = b; hCol[o4 + 3] = br * 1.5 * day; hSize[w] = P.size[i] * (1 + hot * 1.2);
+      w++;
+      // 尾巴：越後面越小、越暗、越偏暖色（燒過的路徑）
+      const hn = P.hn[i];
+      for (let q = 1; q < hn; q++) {
+        const f = 1 - q / HN, a3 = hb + q * 3, tw = (rocket ? .9 : .75) * fade * day * f * f, sz = P.size[i] * (.35 + .55 * f);
+        const tr = r, tg = g * (.75 + .25 * f), tb2 = b * (.5 + .5 * f);
+        if (!low) {                                                         // 中間點：跟前一個位置的中點（尾巴不會一顆一顆斷掉）
+          const p3 = hb + (q - 1) * 3; o = w * 3; o4 = w * 4;
+          hPos[o] = (P.hist[a3] + P.hist[p3]) * .5; hPos[o + 1] = (P.hist[a3 + 1] + P.hist[p3 + 1]) * .5; hPos[o + 2] = (P.hist[a3 + 2] + P.hist[p3 + 2]) * .5;
+          hCol[o4] = tr; hCol[o4 + 1] = tg; hCol[o4 + 2] = tb2; hCol[o4 + 3] = tw * 1.1; hSize[w] = sz * 1.05; w++;
+        }
+        o = w * 3; o4 = w * 4;
+        hPos[o] = P.hist[a3]; hPos[o + 1] = P.hist[a3 + 1]; hPos[o + 2] = P.hist[a3 + 2];
+        hCol[o4] = tr; hCol[o4 + 1] = tg; hCol[o4 + 2] = tb2; hCol[o4 + 3] = tw; hSize[w] = sz; w++;
       }
-      w++; i++;
+      i++;
     }
-    headGeo.setDrawRange(0, w); trailGeo.setDrawRange(0, w * SEG * 2);
-    if (w) { for (const a of ['position', 'rgba', 'size']) headGeo.attributes[a].needsUpdate = true; trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true; }
-    heads.visible = trails.visible = w > 0;
+    headGeo.setDrawRange(0, w);
+    if (w) for (const a of ['position', 'rgba', 'size']) headGeo.attributes[a].needsUpdate = true;
+    heads.visible = w > 0;
+    // 煙：慢慢變大、飄走、變淡；剛爆開被火光照亮（跟著閃光變暗）
+    for (const m of smokes) {
+      if (m.t > m.life) continue; m.t += dt; const k = m.t / m.life;
+      if (k >= 1) { m.s.visible = false; continue; }
+      m.s.position.addScaledVector(m.v, dt);
+      const sc = m.s0 * (1 + k * 1.6); m.s.scale.set(sc, sc, 1);
+      const lit = Math.max(0, 1 - m.t / 1.2);
+      m.s.material.color.copy(SMOKE_GRAY).lerp(m.tint, lit * .8).multiplyScalar(night > .3 ? .55 + lit * 1.2 : 1.6);
+      m.s.material.opacity = (k < .08 ? k / .08 : 1 - (k - .08) / .92) * (night > .3 ? .32 : .45);
+    }
     // 閃光
-    for (const f of flashes) { if (f.t > .5) continue; f.t += dt; const k = f.t / .5; f.s.material.opacity = (1 - k) * (night > .3 ? .9 : .5); f.s.scale.setScalar(10 + k * 14); if (f.t > .5) f.s.visible = false; }
+    for (const f of flashes) { if (f.t > .5) continue; f.t += dt; const k = f.t / .5; f.s.material.opacity = Math.pow(1 - k, 2) * (night > .3 ? 1 : .5); f.s.scale.setScalar(16 + k * 20); if (f.t > .5) f.s.visible = false; }
     lightK = Math.max(0, lightK - dt * 2.2); light.intensity = lightK * lightK * (night > .3 ? 160 : 30);
   }
   return { launch, update, boat, site, kinds: FW_KINDS, busy: () => shells.length > 0, count: () => n };
