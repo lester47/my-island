@@ -3,8 +3,8 @@
 // 廣場後面是一座小小的土地公廟：石台基、紅磚牆、紅柱、燕尾脊屋頂、「福德祠」匾額、紅燈籠，裡面供奉土地公（福德正神），旁邊陪祀玄天上帝（上帝公）；
 // 前面有天公爐（拿香拜拜，插好的香會冒煙），旁邊有廟公。點廟或香爐打開面板：🙏 拿香拜拜、🥢 擲筊。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261208d';
-import { H } from './world.js?v=20261208d';
+import { TAU, batchStatic } from './kit.js?v=20261208e';
+import { H } from './world.js?v=20261208e';
 
 const PLAZA_R = 5.4, WK_W = 2.0;              // 廟埕半徑、木棧道寬
 const FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
