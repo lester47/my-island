@@ -1,5 +1,7 @@
 // 🪙 線上鯉魚幣錢包（Firebase）
-// 規則：每天固定發起始幣，當天結束歸零（隔天重新發）；cfg.carry 打開時改成「錢會累積、起始幣只發第一次」；
+// 規則：cfg.carry 打開時，用學校帳號登入的人「起始幣只在第一次發，之後靠打工賺；錢會存到隔天」（老師 2026-12-08 決定）；
+//       沒登入學校帳號的訪客：照舊「每天發起始幣、當天結束歸零」，不累積；
+//       伺服器規則還沒改好時（換日存檔被拒絕），自動退回舊規則「每天發起始幣、當天結束歸零」；
 //       每天最多賺 gainCap；打工每天最多賺 dailyJob（0＝不限）；錢包最多 cap。
 // 跟現場的實體鯉魚幣無關，也不能用真錢買。
 // 資料：market/wallets/{uid}（自己的錢包）、market/grants/{uid}（老師加發／扣回）、market/frozen/{uid}（凍結）、
@@ -24,12 +26,17 @@ export function createWallet({ cfg, onChange, toast }) {
   const RF_CAP = cfg.refundCap ?? 60;     // 每天最多退款幾枚（擼貓過號、放棄排隊、請客券被退回…）：跟伺服器規則一致
   // 換日（cfg.carry 打開時）：錢會累積到隔天，起始幣只在第一次開錢包時發；錢包最多 cap
   //   ⚠️ 要先把 Firebase 的錢包規則改成「換日時 bal＝前一天的 bal（不超過 cap）」才能打開 carry，不然換日存檔會被伺服器擋下
+  //   伺服器還沒改規則時，帶著舊餘額的換日存檔會被拒絕：這時自動改回「今天重新發起始幣」（carryOff），錢包不會壞掉；
+  //   老師發布新規則後，不用改網站，下一次換日就會開始存錢。
+  let carryOff = false, rollFrom = null, offAt = 0, schoolAcct = false;   // schoolAcct：用學校帳號（@liwps.ntct.edu.tw，信箱已驗證）登入
+  const SCHOOL_RE = /@liwps\.ntct\.edu\.tw$/i;
   const fresh = (old) => {
-    const carry = !!cfg.carry && old && typeof old.bal === 'number';
+    const carry = !!cfg.carry && schoolAcct && !carryOff && old && typeof old.bal === 'number';
+    rollFrom = carry ? old : null;                                     // 記住：這次換日帶了舊餘額（存檔被拒絕時要退回）
     const b = carry ? Math.max(0, Math.min(cfg.cap, Math.round(old.bal))) : cfg.start;
     return {
       day: today(), dn: dayNo(), bal: b, earned: 0, gain: 0, rf: 0, plays: {}, jobAt: {}, treats: 0, inT: b, outT: 0,
-      log: [carry ? { t: now(), k: 'carry', a: b, n: '昨天存下來的' } : { t: now(), k: 'start', a: cfg.start, n: cfg.carry ? '第一次的起始幣' : '今天的起始幣' }],
+      log: [carry ? { t: now(), k: 'carry', a: b, n: '昨天存下來的' } : { t: now(), k: 'start', a: cfg.start, n: cfg.carry && schoolAcct && !carryOff && !old ? '第一次的零用金' : '今天的起始幣' }],
       bonusEver: (old && old.bonusEver) || {}, applied: (old && old.applied) || {},
     };
   };
@@ -43,8 +50,8 @@ export function createWallet({ cfg, onChange, toast }) {
     if (typeof w.dn !== 'number') w.dn = dayNo();   // 舊版錢包：補上日期編號
     return w;
   };
-  // 換日：錢包歸零，重新發今天的起始幣
-  const roll = (w) => (w && w.day === today() ? fix(w) : fresh(w));
+  // 換日：carry 打開時帶著昨天的餘額；沒打開（或伺服器還不允許）就歸零，重新發今天的起始幣
+  const roll = (w) => { if (w && w.day === today()) { rollFrom = null; return fix(w); } return fresh(w); };
   const ensure = () => { if (st.w && st.w.day === today()) { if (!st.w.plays || !st.w.jobAt || !Array.isArray(st.w.log)) st.w = fix(st.w); return st.w; } st.w = roll(st.w); save(); return st.w; };
   const log = (k, a, n) => { const w = st.w; w.log = [{ t: now(), k, a, n: String(n).slice(0, 40) }, ...(w.log || [])].slice(0, 40); };
 
@@ -55,7 +62,13 @@ export function createWallet({ cfg, onChange, toast }) {
     const p = profile() || {};
     const data = { ...w, name: p.name || '', role: p.role || '', upd: fb.serverTimestamp() };
     const write = extra ? () => fb.update(fb.ref(NET.db), { [`market/wallets/${st.uid}`]: data, ...extra }) : () => fb.set(fb.ref(NET.db, `market/wallets/${st.uid}`), data);
-    saving = saving.then(write).catch((e) => fail(e));
+    const from = rollFrom; rollFrom = null;
+    saving = saving.then(write).catch((e) => {
+      // 帶著舊餘額換日被伺服器拒絕：伺服器規則還沒開放存錢 → 改回舊規則（今天重新發起始幣）再存一次
+      if (from && !carryOff && w.day === today()) { carryOff = true; offAt = Date.now(); console.warn('鯉魚幣：伺服器還沒開放「錢存到隔天」，今天先照舊規則重新發起始幣', e && e.code); st.w = fresh(from); save(); return; }
+      if (offAt && Date.now() - offAt < 5000) return;                // 剛退回舊規則：排在後面、還帶著舊餘額的存檔也會被拒絕，不用當成異常
+      fail(e);
+    });
     onChange();
   }
   // Firebase 規則不允許：退回體驗錢包
@@ -73,11 +86,14 @@ export function createWallet({ cfg, onChange, toast }) {
     console.warn('鯉魚幣：Firebase 規則還沒允許錢包，先用體驗錢包', e && e.code);
     st.mode = 'trial'; st.blocked = true; loadLocal(); onChange();
   }
-  loadLocal();
+  loadLocal(); rollFrom = null;   // 體驗錢包存在這台裝置，不會被伺服器拒絕
 
   const api = {
     get schoolReady() { return loaded && connected && st.mode === 'school' && !!st.uid; },
     get mode() { return st.mode; },
+    // 錢會不會存到隔天（設定打開、而且伺服器沒擋）
+    get carry() { return !!cfg.carry && schoolAcct && !carryOff; },
+    get carryCfg() { return !!cfg.carry; },
     get admin() { return st.admin; },
     // 🧪 老師測試模式（名冊上的老師才有）：花費不扣錢、不受每日次數限制、打工沒有冷卻和每日上限。存檔的餘額不變。
     get test() { return st.admin && testOn(); },
@@ -94,6 +110,7 @@ export function createWallet({ cfg, onChange, toast }) {
       const wait = setInterval(() => {
         const uid = NET.uid(); if (!uid) return; clearInterval(wait);
         st.uid = uid; st.mode = 'school';
+        { const em0 = NET.teacher && NET.teacher.email(); schoolAcct = !!(em0 && SCHOOL_RE.test(em0) && NET.teacher.verified && NET.teacher.verified()); }   // 學校帳號才存錢（伺服器規則也用同樣的條件檢查）
         const R = (p) => fb.ref(NET.db, p);
         fb.onValue(R('.info/connected'), s => { connected = s.val() === true; }, () => { connected = false; });
         fb.onValue(R(`market/wallets/${uid}`), (s) => {
