@@ -5,8 +5,8 @@
 // - 島面整片暖光（像被燈照亮）
 // 全部用發光材質和加亮的透明圓片，沒有真的光源：手機也跑得動。
 import * as THREE from 'three';
-import { TAU } from './kit.js?v=20261208j';
-import { H } from './world.js?v=20261208j';
+import { TAU } from './kit.js?v=20261208k';
+import { H } from './world.js?v=20261208k';
 
 export function createNightMarket(W, opts = {}) {
   const { scene } = W, low = !!opts.low;
@@ -58,6 +58,10 @@ export function createNightMarket(W, opts = {}) {
       const a = { x: cx - ux * half, z: cz - uz * half }, b = { x: cx + ux * half, z: cz + uz * half };
       // 竹竿不能立在步道上：端點落在步道上就沿著弦往內縮
       for (const [e, sg] of [[a, 1], [b, -1]]) for (let k = 0; k < 12 && onPath(e.x, e.z); k++) { e.x += ux * sg * .3; e.z += uz * sg * .3; }
+      // 竹竿要立在地上：端點沒有地面（伸到島外、懸在海上）就沿著弦往內縮；縮到太短就不拉這一條
+      let okEnds = true;
+      for (const [e, sg] of [[a, 1], [b, -1]]) { let k2 = 0; while (W.ground(e.x, e.z) == null && k2++ < 16) { e.x += ux * sg * .3; e.z += uz * sg * .3; } if (W.ground(e.x, e.z) == null) okEnds = false; }
+      if (!okEnds || Math.hypot(b.x - a.x, b.z - a.z) < 2.5) continue;
       if (segAvoid(a, b)) continue;
       const len = Math.hypot(b.x - a.x, b.z - a.z), cnt = Math.max(3, Math.floor(len / .9));
       const pts = [];

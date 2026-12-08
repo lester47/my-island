@@ -1,7 +1,7 @@
 // 園遊會氣氛：氣球、拱門、彩旗、燈籠、踩高蹺、小丑、舞獅、吉祥物、熱氣球、風箏、煙火……
 // 所有東西都放在橋上、天空、海面，或島上步道外側的空地（避開攤子），不擋步道
 import * as THREE from 'three';
-import { batchStatic } from './kit.js?v=20261208j';
+import { batchStatic } from './kit.js?v=20261208k';
 
 const TAU = Math.PI * 2;
 const M = {};
@@ -24,7 +24,7 @@ function markBalloon(mesh, group, color) {
 // 一顆氣球（橢圓球＋小結）
 // 鯉魚 Logo 貼片（旗子用）
 const LOGO_GEO = new THREE.PlaneGeometry(1, 1); let LOGO_M = null;
-function logoMat() { if (!LOGO_M) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261208j'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_M = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); } return LOGO_M; }
+function logoMat() { if (!LOGO_M) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261208k'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_M = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); } return LOGO_M; }
 function balloon(parent, c, x, y, z, s = 1) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
   const b = add(g, G.sph, mat(c, { roughness: .35, metalness: .05 }), 0, 0, 0, .34 * s, .42 * s, .34 * s);
@@ -81,6 +81,8 @@ export function createFestival(W, content, H, opts = {}) {
     }
     const a = onBridge(b, .02, side), c = onBridge(b, .98, side); a.y += 1.18; c.y += 1.18;
     for (let i = 0; i < 6; i++) line(stat, onBridge(b, i / 6, side).add(new THREE.Vector3(0, 1.18, 0)), onBridge(b, (i + 1) / 6, side).add(new THREE.Vector3(0, 1.18, 0)), '#8a5a2e', .01);
+    // 彩旗繩綁在欄杆上加高的小木柱上（每一段的接點都有柱子撐著，不會懸空）
+    for (let i = 0; i <= 6; i++) { const q = onBridge(b, Math.min(.985, Math.max(.015, i / 6)), side); add(stat, G.cyl, '#7a5230', q.x, q.y + .7, q.z, .025, 1.0, .025); }
   }
   kinds.add('橋上三角彩旗');
 
@@ -93,6 +95,11 @@ export function createFestival(W, content, H, opts = {}) {
       const p = onBridge(b, i / 6, 0); p.y += 1.55;
       const m = new THREE.MeshStandardMaterial({ color: I0.color || '#ff5a3c', emissive: I0.color || '#ff6a2a', emissiveIntensity: 0, roughness: .6 });
       add(root, G.sph, m, p.x, p.y, p.z, .26, .32, .26); add(stat, G.cyl, '#2a2a2a', p.x, p.y + .17, p.z, .14, .04, .14); add(stat, G.cyl, '#ffd23a', p.x, p.y - .2, p.z, .04, .1, .04);
+      // 燈籠吊在一座小門架上：兩邊欄杆各立一根柱子、上面一根橫樑，燈籠用繩子掛在橫樑中間
+      const L = onBridge(b, i / 6, -.85), Rt = onBridge(b, i / 6, .85), top = p.y + .62;
+      for (const q of [L, Rt]) add(stat, G.cyl, '#8a1f1f', q.x, (q.y + top) / 2, q.z, .045, top - q.y, .045);
+      line(stat, new THREE.Vector3(L.x, top, L.z), new THREE.Vector3(Rt.x, top, Rt.z), '#8a1f1f', .04);
+      line(stat, new THREE.Vector3(p.x, top, p.z), new THREE.Vector3(p.x, p.y + .19, p.z), '#3a2a1a', .012);
       items.push({ m, t: i / 6, lit: 0 });
     }
     bridgeLights.push({ b, items, name: I0.name, order: I0.order });
@@ -368,8 +375,15 @@ export function createFestival(W, content, H, opts = {}) {
     const corr = [...(I.bridgeAngles || []), ...(I.entryAngles || [])];
     const off = (a) => { for (const b of corr) { const d = Math.atan2(Math.sin(a - b), Math.cos(a - b)); if (Math.abs(d) < .3) return b + Math.sign(d || 1) * .3; } return a; };
     const bulbMats = BAL.slice(0, 6).map((c) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0 }); nightGlow.push(m); return m; });
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, r = rAt(a); const sag = Math.abs(Math.sin(i / 4 * Math.PI)) * .25; add(root, G.sph, bulbMats[i % 6], I.pos.x + Math.cos(a) * r, H + 2.5 - sag, I.pos.z + Math.sin(a) * r, .12, .16, .12); }
-    for (let i = 0; i < 7; i++) { const a = off(i / 7 * TAU), r = rAt(a); const x = I.pos.x + Math.cos(a) * r, z = I.pos.z + Math.sin(a) * r; add(root, G.cyl, '#5a3a1a', x, H + 1.3, z, .05, 2.6, .05); stringPoles.push({ x, z }); }
+    // 7 根燈柱，柱頂之間拉電線（自然下垂），燈泡掛在電線上：每段 4 顆
+    const poles = [];
+    for (let i = 0; i < 7; i++) { const a = off(i / 7 * TAU), r = rAt(a); const x = I.pos.x + Math.cos(a) * r, z = I.pos.z + Math.sin(a) * r; add(root, G.cyl, '#5a3a1a', x, H + 1.3, z, .05, 2.6, .05); add(stat, G.sph, '#3a2a1a', x, H + 2.6, z, .07, .05, .07); stringPoles.push({ x, z }); poles.push(new THREE.Vector3(x, H + 2.58, z)); }
+    const per = Math.round(n / 7);
+    for (let i = 0; i < 7; i++) {
+      const A = poles[i], B = poles[(i + 1) % 7], SAG = .38, segs = 8, at = (t) => new THREE.Vector3(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t - Math.sin(t * Math.PI) * SAG, A.z + (B.z - A.z) * t);
+      for (let k = 0; k < segs; k++) line(stat, at(k / segs), at((k + 1) / segs), '#2a2a2a', .008);   // 電線
+      for (let k = 1; k <= per; k++) { const q = at(k / (per + 1)); add(root, G.sph, bulbMats[(i * per + k) % 6], q.x, q.y - .14, q.z, .12, .16, .12); line(stat, q, new THREE.Vector3(q.x, q.y - .02, q.z).setY(q.y - .02), '#2a2a2a', .008); add(stat, G.cyl, '#2a2a2a', q.x, q.y - .03, q.z, .03, .06, .03); }
+    }
     kinds.add('彩色燈泡串');
   }
 
