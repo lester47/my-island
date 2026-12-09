@@ -124,8 +124,16 @@ export function createMeowBox() {
     if (o.crackle) for (let i = 0; i < 14; i++) noise(c, t + .5 + Math.random() * 1.4, .05, 'highpass', 3000, .12 * v);
   }
 
+  // 🐴 馬蹄聲「得、得」：短短的木頭敲擊聲（高頻噪音＋低沉的咚），每一步一下
+  function hoof(o = {}) {
+    const c = ready(); if (!c) return; const t = c.currentTime + (o.delay || 0), v = o.vol ?? 1, p = o.pitch ?? 1;
+    noise(c, t, .06, 'bandpass', 1400 * p, .32 * v, 2.2);
+    const os = c.createOscillator(), g = c.createGain(); os.type = 'triangle'; os.frequency.setValueAtTime(230 * p, t); os.frequency.exponentialRampToValueAtTime(110 * p, t + .07);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.28 * v, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .09); os.connect(g); g.connect(master); os.start(t); os.stop(t + .12);
+  }
+
   return {
-    meow, purr, chirp, yawn, happy, grumble, chime, whistle, boom,
+    meow, purr, chirp, yawn, happy, grumble, chime, whistle, boom, hoof,
     unlock() { ensure(); },
     get muted() { return muted; },
     setMuted(v) {
