@@ -722,6 +722,7 @@ html[data-theme="deep"] .job-msg { background: #23402a; color: #bff0c6; } html[d
 /* 🎢 雲霄飛車：下車按鈕 */
 .walk-bike.coa { background: #c23a1c; }
 .walk-bike.pir { background: #1d5b66; }
+.walk-bike.car { background: #b0408f; }
 
 /* 📸 雲霄飛車俯衝照 */
 .coa-photo { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: var(--shadow); margin: 0 0 12px; }
@@ -860,6 +861,11 @@ html[data-theme="deep"] .ticket.pir { background: #12363c; color: #c9eef0; }
 html[data-theme="deep"] .ticket.coa { background: #4a2414; color: #ffd2bd; }
 @media (max-width: 760px) { .ticket.coa { bottom: 188px; } }
 @media (max-width: 480px) { .ticket.coa { bottom: 202px; } }
+/* 🎠 旋轉木馬掛號號碼牌：疊在聖誕雪橇上面一格 */
+.ticket.car { bottom: 266px; background: #fbe3f3; color: #4a1240; border-color: #b0408f; }
+html[data-theme="deep"] .ticket.car { background: #3e1236; color: #ffd6f1; }
+@media (max-width: 760px) { .ticket.car { bottom: 320px; } }
+@media (max-width: 480px) { .ticket.car { bottom: 334px; } }
 
 /* 💺 雲霄飛車選座位 */
 .seat-q { margin: 0 0 10px; font-weight: 700; line-height: 1.6; }

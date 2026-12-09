@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261209a">
+<link rel="stylesheet" href="styles.css?v=20261209b">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
@@ -94,6 +94,7 @@
 <button type="button" class="ticket" id="ticketChip" hidden></button>
 <button type="button" class="ticket coa" id="coaQChip" hidden></button>
 <button type="button" class="ticket pir" id="pirQChip" hidden></button>
+<button type="button" class="ticket car" id="carQChip" hidden></button>
 <button type="button" class="ticket xm" id="xmQChip" hidden></button>
 <div class="photobar mayorbar" id="mayorBar" role="toolbar" aria-label="選路燈位置" hidden><span class="mb-t">💡 點發亮的號碼，選路燈的位置</span><button type="button" class="x" id="mayorCancel">✕ 取消</button></div>
 <div class="photobar" id="photoBar" role="toolbar" aria-label="合照視角" hidden>
@@ -141,6 +142,7 @@
   <button type="button" class="walk-exit" id="walkExit">✕ 鳥瞰</button>
   <button type="button" class="walk-bike coa" id="coasterBtn" hidden>🎢 下車</button>
   <button type="button" class="walk-bike pir" id="pirateBtn" hidden>🏴‍☠️ 下船</button>
+  <button type="button" class="walk-bike car" id="carouselBtn" hidden>🎠 下馬</button>
   <div class="actpad" aria-label="動作"><button type="button" id="actTorch" aria-label="手電筒（L 鍵）" aria-pressed="false">🔦</button><button type="button" id="actDance" aria-label="跳舞（G 鍵）">💃</button><button type="button" id="actJump" aria-label="跳躍（空白鍵）">⤴ 跳</button><button type="button" id="actCrouch" aria-label="蹲下（按住 Shift）">⤵ 蹲</button></div>
   <div class="dpad" aria-label="方向鍵">
     <button type="button" data-d="up" aria-label="前進">▲</button>
@@ -316,6 +318,6 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
 <noscript><p class="noscript">這個網站需要開啟 JavaScript。</p></noscript>
-<script type="module" src="js/main.js?v=20261209a"></script>
+<script type="module" src="js/main.js?v=20261209b"></script>
 </body>
 </html>
