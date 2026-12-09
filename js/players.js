@@ -1,10 +1,10 @@
 // 登入者：自己的人物＋頭上名牌；之後接上連線服務時，其他人也用同一套顯示（upsert / remove）
 import * as THREE from 'three';
-import { rng } from './kit.js?v=20261209b';
-import { makePerson, swimSuit, wearSkirt } from './life.js?v=20261209b';
-import { ROLES, HATS } from './roles.js?v=20261209b';
-import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261209b';
-import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261209b';
+import { rng } from './kit.js?v=20261209c';
+import { makePerson, swimSuit, wearSkirt } from './life.js?v=20261209c';
+import { ROLES, HATS } from './roles.js?v=20261209c';
+import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261209c';
+import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261209c';
 const SPAWN = { x: 0, z: 7.4, yaw: Math.PI };
 
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -13,7 +13,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 // 登入者上衣胸前的小鯉魚 Logo（和網站左上角同一張圖）
 let LOGO_MAT = null;
 function withLogo(P) {
-  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261209b'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261209c'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.17, .17), LOGO_MAT);
   m.position.set(0, .76, .232); m.rotation.x = -.1;          // 上衣是上窄下寬的圓柱，貼片稍微往後仰才貼合
   P.g.add(m); P.logo = m; return P;
@@ -146,7 +146,11 @@ export function createPlayers(W, H) {
       m.pos.copy(walk.pos); m.yaw = walk.yaw;
       // 跳起來時人物往上；蹲下時把高度記成「地面往下 0.3」，其他人的畫面就知道你蹲著（不用改資料格式）
       if (walk.jumpY > 0) m.pos.y += walk.jumpY; else if (walk.ck > .5) m.pos.y -= .3;
-    } else if (m) m.moving = 0;
+    } else if (m) {
+      m.moving = 0;
+      // 🎡 坐摩天輪：自己的位置跟著車廂走（送出去的位置就是車廂裡，別人看得到你坐在裡面）
+      const fp = W.ferrisMe && W.ferrisMe(); if (fp) { m.pos.copy(fp.pos); m.yaw = Math.atan2(2 * (fp.q.w * fp.q.y + fp.q.x * fp.q.z), 1 - 2 * (fp.q.y * fp.q.y + fp.q.x * fp.q.x)); }
+    }
     for (const p of all.values()) {
       if (p.target && p.id !== meId) {
         const k = Math.min(1, dt * 6), dx = p.target.x - p.pos.x, dz = p.target.z - p.pos.z;
@@ -159,14 +163,14 @@ export function createPlayers(W, H) {
       const rs = p.id !== meId ? (W.balloon && W.balloon.riderSpot(p.target, p.id)) || (W.duck && W.duck.riderSpot(p.target, p.id)) || null : null;
       if (rs) p.pos.copy(rs);
       // 🎢 坐雲霄飛車：自己由主程式給座位；其他人在列車附近就排進座位（網路位置有延遲）
-      const cs = p.id === meId ? (walking ? (W.coasterMe && W.coasterMe()) || (W.pirateMe && W.pirateMe()) || (W.carouselMe && W.carouselMe()) || null : null) : (W.coaster && W.coaster.riderSpot(p.target, p.id)) || (W.pirate && W.pirate.riderSpot(p.target, p.id)) || (W.carousel && W.carousel.riderSpot(p.target, p.id)) || null;   // 🏴‍☠️ 海盜船也一樣
+      const cs = p.id === meId ? (walking ? (W.coasterMe && W.coasterMe()) || (W.pirateMe && W.pirateMe()) || (W.carouselMe && W.carouselMe()) || null : null) : (W.coaster && W.coaster.riderSpot(p.target, p.id)) || (W.pirate && W.pirate.riderSpot(p.target, p.id)) || (W.carousel && W.carousel.riderSpot(p.target, p.id)) || (W.ferris && W.ferris.riderSpot(p.target)) || null;   // 🏴‍☠️ 海盜船也一樣
       if (cs && p.id !== meId) { p.pos.copy(cs.pos); p.moving = 0; }
       // 其他人在熱氣球籃子裡：站著不動（位置變動是熱氣球在飛，不是在走路）
       if (p.id !== meId && ((W.balloon && (rs || W.balloon.inBasket(p.pos))) || (W.duck && W.duck.inBoat(p.pos)))) p.moving = 0;
       const offLand = p.id !== meId && !rs && !cs && W.ground(p.pos.x, p.pos.z) == null && !onBoat(p.pos);
       const tagOff = hiddenTags.has(p.id);
       // 躲貓貓進行中：從鳥瞰（空中）看不到參加者，不然鬼切到鳥瞰就能把大家看光光；要找人只能在地面漫遊
-      const hide = (p.id === meId && walking && firstPerson) || offLand || (tagOff && !walking);
+      const hide = (p.id === meId && walking && firstPerson) || (p.id === meId && !walking && !!(W.ferrisMe && W.ferrisMe())) || offLand || (tagOff && !walking);
       p.P.g.visible = !hide;
       // 在船上：自己沒按方向鍵就坐好；其他人在船上一律坐著（位置變動是船在動）
       const inDuck = !!(W.duck && W.duck.inBoat(p.pos)), duckSit = inDuck && (p.id === meId ? !(p.moving > 0) : true);

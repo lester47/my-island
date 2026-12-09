@@ -1,11 +1,11 @@
 // 🎡 鯉魚摩天輪（第一版，願望「我想要一座摩天輪」）：
 // 從服務台島東南邊拉一條木棧道到海上的圓形平台，平台上立一座彩色摩天輪，8 個車廂一直保持水平。
 // 轉的角度用「網路時間」算（所有裝置看到的摩天輪都轉到同一個位置）。
-// 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景（第一版只有自己看得到自己在車廂裡）。
+// 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景；別人的畫面會看到你坐在車廂的長椅上（跟著自己的位置同步，不用改規則）。
 // 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261209b';
-import { H } from './world.js?v=20261209b';
+import { TAU, batchStatic } from './kit.js?v=20261209c';
+import { H } from './world.js?v=20261209c';
 
 // 像真的摩天輪：每轉 1/8 圈就停下來，讓最下面（貼著平台）的那個車廂上下客，再轉到下一個車廂
 const DWELL = 7, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開，走進去來得及）、轉幾秒
@@ -199,10 +199,27 @@ export function createFerris(W, opts = {}) {
   function rel(p) { base.updateMatrixWorld(true); _l.set(p.x, p.y ?? H, p.z); base.worldToLocal(_l); const c = cabLocal(((st.n % CABS) + CABS) % CABS, rot); return { x: _l.x - c.x, y: _l.y - (c.y + FL), z: _l.z - c.z }; }
   function inCab(p) { const q = rel(p); return Math.abs(q.y) < 1 && (q.x / .62) ** 2 + (q.z / .95) ** 2 < 1; }
   function atDoor(p) { const q = rel(p); return q.x < -.35 && Math.abs(q.z) < DZ - .08; }
+  // 👀 坐在車廂長椅上的位置（讓別人看到你坐摩天輪）：長椅在車廂後面（本地 -z），人面向 +z（輪子平面方向）
+  const _sq = new THREE.Quaternion();
+  function seatPose(k) { base.updateMatrixWorld(true); const pos = base.localToWorld(cabLocal(k, rot, new THREE.Vector3()).add(new THREE.Vector3(.1, FL + .02, -.5))); base.getWorldQuaternion(_sq); return { pos, q: _sq.clone(), up: false, cab: k }; }
+  // 其他登入者：網路位置在某個車廂裡（或剛好在旁邊，網路有延遲），就讓他坐在那個車廂的長椅上
+  // 停在地面、門開著的那個車廂只認真的在車廂裡面的人（站在平台門口的人不要被拉去坐）
+  function riderSpot(p) {
+    if (!p || Math.hypot(p.x - pad.x, p.z - pad.z) > WR + 3) return null;
+    base.updateMatrixWorld(true); _l.set(p.x, p.y ?? H, p.z); base.worldToLocal(_l);
+    const bot = ((st.n % CABS) + CABS) % CABS, still = st.w < DWELL;
+    let best = -1, bd = 1e9;
+    for (let k = 0; k < CABS; k++) {
+      const c = cabLocal(k, rot), dx = _l.x - c.x, dy = _l.y - (c.y + FL), dz = _l.z - c.z;
+      if (k === bot && still) { if (!(Math.abs(dy) < 1 && (dx / .62) ** 2 + (dz / .95) ** 2 < 1)) continue; }
+      const d = Math.hypot(dx, dy, dz); if (d < bd) { bd = d; best = k; }
+    }
+    return best >= 0 && bd < 1.5 ? seatPose(best) : null;
+  }
   const pick = [wheel, ...cabs, base];
   const boothPick = [boothHit, sign];   // 點射氣球攤（比摩天輪優先）
   return {
-    pad, dir, side, base, wheel, cabs, pick, boothPick, period: FERRIS_PERIOD, update, lowestCab, cabWorld, inCab, atDoor, doorOpen,
+    pad, dir, side, base, wheel, cabs, pick, boothPick, period: FERRIS_PERIOD, update, lowestCab, cabWorld, inCab, atDoor, doorOpen, seatPose, riderSpot,
     // 下車的地方：門口外面 1.2 公尺，面向服務台島
     exitSpot: () => { base.updateMatrixWorld(true); const p = base.localToWorld(new THREE.Vector3(-1.5, 0, 0)); return { pos: p.setY(H), yaw: Math.atan2(-dir.x, -dir.z) }; },
     // 把射氣球攤搬到 spot = { x, z, face }（櫃台 +z 朝 face 的方向），回傳攤子的位置
