@@ -2,8 +2,8 @@
 // 跟雲霄飛車一樣：時程用「網路時間」排班（所有裝置看到同一艘船在同一個角度），停靠時才能上下船；
 // 12 個座位（6 排 × 每排 2 位），乘客面向船的中間坐；船頭、船尾那兩排盪得最高。
 import * as THREE from 'three';
-import { TAU, clamp } from './kit.js?v=20261208o';
-import { H } from './world.js?v=20261208o';
+import { TAU, clamp } from './kit.js?v=20261209a';
+import { H } from './world.js?v=20261209a';
 
 export const PIRATE_CAP = 12;
 const DOCK = 25, SWING = 40;                  // 停靠秒數、一趟擺盪秒數

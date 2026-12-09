@@ -2,8 +2,8 @@
 // 借車後在漫遊裡騎：速度比走路快，上下橋雙向都能騎；不能騎上船、熱氣球、鴨子船（要先下車）。
 // 車子掛在人物身上（人物的座標系：腳底 y=0、頭在 1.16，最後整個人縮放 0.66）。
 import * as THREE from 'three';
-import { TAU } from './kit.js?v=20261208o';
-import { H } from './world.js?v=20261208o';
+import { TAU } from './kit.js?v=20261209a';
+import { H } from './world.js?v=20261209a';
 
 export const BIKE_SPEED = 2.1;                 // 騎車速度是走路的幾倍
 const LIFT = .2;                               // 坐上車座：人物抬高（人物座標）
@@ -125,24 +125,30 @@ export function createBikes(W, opts) {
   // 停在車架的腳踏車：輪子剛好踩在木地板上（地板厚 0.06；輪胎底部在車子原點下方 0.015 × 0.66），不會陷進地板
   const PARK_Y = .06 + .015 * .66 + .003;
   for (let k = 0; k < 4; k++) { const B = makeBike(COLORS[k]); B.g.scale.setScalar(.66); B.g.position.set(-.9 + k * .6, PARK_Y, .05); rack.add(B.g); parked.push(B); }
+  // 🐴 車架旁邊站著一匹小馬當招牌（願望「有馬可以騎」）：告訴大家這裡也可以租小馬
+  const pony = makePony('#a8693a'); pony.g.scale.setScalar(.66); pony.g.position.set(1.62, .06, .12); pony.g.rotation.y = -.35; rack.add(pony.g);
+  pony.head.rotation.x = .35; pony.tail.rotation.x = .5;   // 低頭吃草的樣子
   const tex = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 96; const x = c.getContext('2d'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const paint = () => { x.fillStyle = '#3e9b4f'; x.beginPath(); x.roundRect(4, 4, 312, 88, 20); x.fill(); x.fillStyle = '#fff'; x.font = "900 42px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🚲 借車點', 160, 52); t.needsUpdate = true; };
+    const paint = () => { x.fillStyle = '#3e9b4f'; x.beginPath(); x.roundRect(4, 4, 312, 88, 20); x.fill(); x.fillStyle = '#fff'; x.font = "900 38px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🚲🐴 借車點', 160, 52); t.needsUpdate = true; };
     paint(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint); return t; })();
   const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex })); sign.scale.set(1.5, .45, 1); sign.position.set(0, 1.75, -.35); rack.add(sign);
   for (const x of [-.6, .6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.5, 6), wood); p.position.set(x, .75, -.4); rack.add(p); }
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 1.6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1; rack.add(hit);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.2, 1.6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(.4, 1, 0); rack.add(hit);   // 連小馬一起，點小馬也能租
   if (low) root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   const rackPos = new THREE.Vector3(spot.x, H, spot.z);
   // 從車架出發的位置：車架前方 1.6 公尺，面向車架外側
   const fwd = new THREE.Vector3(Math.sin(spot.face || 0), 0, Math.cos(spot.face || 0));
+  // 小馬吃草：尾巴甩一甩、偶爾抬頭（每一格畫面呼叫）
+  const ponyIdle = (t) => { pony.tail.rotation.x = .5 + Math.sin(t * 2.1) * .12; pony.tail.rotation.z = Math.sin(t * 1.3) * .15; const up = Math.max(0, Math.sin(t * .4) - .7) * 3; pony.head.rotation.x = .35 - up * .4; };
+  const ponyPos = new THREE.Vector3(1.62, 0, .12).applyAxisAngle(new THREE.Vector3(0, 1, 0), spot.face || 0).add(rackPos);
   return {
-    rackPos,
+    rackPos, update: ponyIdle,
     // 從車架側邊出發、面向側邊：第三人稱鏡頭不會被車架和招牌擋住
     startSpot: () => ({ pos: rackPos.clone().addScaledVector(fwd, 1.8), yaw: (spot.face || 0) + Math.PI / 2 }),
     near: (v, r = 4) => Math.hypot(v.x - rackPos.x, v.z - rackPos.z) < r,
     pick: (ray) => ray.intersectObject(hit, false).length > 0,
     setParked: (n) => parked.forEach((B, i) => { B.g.visible = i < n; }),
-    avoid: [rackPos.clone(), rackPos.clone().addScaledVector(fwd, 1.2)],
+    avoid: [rackPos.clone(), rackPos.clone().addScaledVector(fwd, 1.2), ponyPos],
     colors: COLORS,
   };
 }
