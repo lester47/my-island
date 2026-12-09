@@ -3,8 +3,8 @@
 // - 閃身步：雙腳輪流往外踢、身體左右滑、手臂擺動，跳 4 秒
 // - 寵物：小狗、小兔、小雞，走在主人旁邊，走路時一跳一跳
 import * as THREE from 'three';
-import { TAU } from './kit.js?v=20261209c';
-import { H } from './world.js?v=20261209c';
+import { TAU } from './kit.js?v=20261209d';
+import { H } from './world.js?v=20261209d';
 
 const m = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, flatShading: true, ...o });
 const part = (g, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
@@ -114,6 +114,10 @@ export const DANCES = {
   g: { icon: '👋', name: '揮手打招呼', tip: '右手舉高左右揮' },
   l: { icon: '🛌', name: '躺下', tip: '往後躺在地上看天空' },
   f: { icon: '🤸', name: '後空翻', tip: '蹲下、跳起來往後翻一圈' },
+  // 第 3 批
+  p: { icon: '👏', name: '拍手', tip: '雙手在胸前拍拍拍' },
+  e: { icon: '🙆', name: '伸懶腰', tip: '雙手往上伸、踮腳尖' },
+  o: { icon: '🔄', name: '前滾翻', tip: '蹲下、往前翻一圈再站起來' },
 };
 export const danceKind = (key) => { const m = /^([a-z]):/.exec(String(key || '')); return m && DANCES[m[1]] ? m[1] : 's'; };
 export function poseDance(P, k, kind = 's') {
@@ -188,6 +192,29 @@ export function poseDance(P, k, kind = 's') {
     const r = Math.min(1, (k - 1.9) / .3), ta = k < DANCE_SEC - .5 ? r : Math.max(0, (DANCE_SEC - k) * 2);
     L0.set(-(1 - r) * .5, 0, 0); L1.set(-(1 - r) * .5, 0, 0); A0.set(-ta * 2.9, 0, -ta * .3); A1.set(-ta * 2.9, 0, ta * .3);   // 落地：雙手舉高「噠啦！」
     return { slide: 0, bounce: -(1 - r) * .1, twist: 0 };
+  }
+  if (kind === 'p') {   // 👏 拍手：雙手伸到胸前，一開一合拍拍拍，膝蓋跟著拍子彈
+    const s = Math.abs(Math.sin(k * 8)), up = Math.min(1, k * 4) * (k < DANCE_SEC - .4 ? 1 : Math.max(0, (DANCE_SEC - k) / .4));
+    L0.set(-Math.abs(Math.sin(k * 4)) * .15, 0, 0); L1.set(-Math.abs(Math.sin(k * 4)) * .15, 0, 0);
+    A0.set(-up * 1.35, 0, up * (.55 - s * .55)); A1.set(-up * 1.35, 0, -up * (.55 - s * .55));
+    return { slide: 0, bounce: Math.abs(Math.sin(k * 4)) * .03, twist: 0 };
+  }
+  if (kind === 'e') {   // 🙆 伸懶腰：雙手慢慢往上伸、踮腳尖，左右彎一下，最後放下
+    const up = Math.min(1, k / .8) * Math.min(1, Math.max(0, (DANCE_SEC - k) / .6)), u = up * up * (3 - 2 * up), lean = Math.sin(Math.max(0, k - .8) * 1.6) * .25 * u;
+    L0.set(0, 0, 0); L1.set(0, 0, 0); A0.set(u * 2.85, 0, -u * .3); A1.set(u * 2.85, 0, u * .3);
+    return { slide: lean * .2, bounce: u * .06, twist: lean };
+  }
+  if (kind === 'o') {   // 🔄 前滾翻：蹲下 → 縮成一團往前翻一整圈 → 站起來雙手打開
+    const C = .55;                                                    // 縮成一團，繞著身體中間轉
+    if (k < .6) { const c = Math.sin(k / .6 * Math.PI / 2); L0.set(-c * 1.1, 0, 0); L1.set(-c * 1.1, 0, 0); A0.set(-c * 1.2, 0, 0); A1.set(-c * 1.2, 0, 0); return { slide: 0, bounce: -c * .15, twist: 0, tilt: c * .3 }; }
+    if (k < 2.2) {
+      const e = (k - .6) / 1.6, th = .3 + (e * e * (3 - 2 * e)) * (Math.PI * 2 - .3), tuck = Math.min(1, Math.sin(e * Math.PI) * 1.5);
+      L0.set(-1.1 - tuck * .6, 0, 0); L1.set(-1.1 - tuck * .6, 0, 0); A0.set(-1.2 - tuck * .4, 0, -.15); A1.set(-1.2 - tuck * .4, 0, .15);
+      return { slide: 0, bounce: -.15 * (1 - e) + C * (1 - Math.cos(th)) * .66 + Math.sin(e * Math.PI) * .12, twist: 0, tilt: th, fwd: -C * Math.sin(th) };
+    }
+    const r = Math.min(1, (k - 2.2) / .5), ta = k < DANCE_SEC - .5 ? r : Math.max(0, (DANCE_SEC - k) * 2);
+    L0.set(-(1 - r) * 1.1, 0, 0); L1.set(-(1 - r) * 1.1, 0, 0); A0.set(0, 0, -ta * 1.3); A1.set(0, 0, ta * 1.3);   // 站起來：雙手往兩邊打開
+    return { slide: 0, bounce: -(1 - r) * .15, twist: 0 };
   }
   // 🕺 閃身步：兩拍一組，右腳往外踢＋身體往左滑，再換邊
   const w = k * 9, s = Math.sin(w), c = Math.cos(w * .5);
