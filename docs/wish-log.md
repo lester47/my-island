@@ -51,12 +51,38 @@
 | mwym7oopjrg5 | 摩天輪：讓別人看到你坐在車廂裡 | 已上線：坐摩天輪時自己的位置跟著車廂走（送出去的就是車廂裡的位置，不用改 Firebase 規則），別人的畫面會看到你坐在那個鯉魚車廂的長椅上、跟著輪子轉；停在地面開門的車廂只認真的在車廂裡的人，站在平台門口的不會被拉去坐。面板、說明頁拿掉「第一版只有自己看得到」。這次盤點仍讀不到許願牆（WebFetch 權限逾時、排程環境連不到 Firebase）、也沒有瀏覽器可以改規則，所以做紀錄裡不用改規則的待辦 | #118 | 2026-12-09 |
 | mwykcocmq88e | 希望新增更多角色動作（第 3 批） | 部分完成：再加 👏 拍手、🙆 伸懶腰、🔄 前滾翻 3 種（服飾店選，按 💃 做），一共 16 種，同伴看得到（舞步代號沿用 market/fx 的 dance，不用改規則；舊版網頁會看成閃身步）；之後還可以加爬行、翻滾等 | #119 | 2026-12-09 |
 | mwyk0217pwau、mwyjz1cn9iqb | 讓貓咪在我頭上（讓別人也看得到） | 部分完成：網站程式已寫好——抱貓到頭上會把貓的代號寫進 market/fx 的 head，別人的畫面上島上那隻貓就會趴到你頭上、你放下牠就回家；規則還不認得 head 時自動不送（其他照常同步）。🔐 Firebase 規則還沒發布：這次排程沒有瀏覽器（內建瀏覽器、Claude in Chrome 都不在），WebFetch 讀許願牆權限逾時、排程環境也連不到 Firebase，所以接著做紀錄裡的待辦 | #120 | 2026-12-10 |
+| mxaf1sza9s4z | 可以去買雞排（5 個錢） | 已上線：福德祠廟埕左前方新增「🍗 廟口雞排」推車（招牌、遮陽棚、油鍋冒熱氣、老闆）；點推車或廟的面板「買雞排」→ 選原味／小辣／大辣 → 付 5 枚 → 按「咬一口」4 次吃完，可以再買；價錢在 economy.prices.chicken | #121 | 2026-12-10 |
+| mxcx3mpt1ys5 | 可以和朋友一起打電話（兩個人以上） | 評估完成、還沒做：現在的遊戲電話是一對一（market/calls/{被叫}/{打來的人}），三個人以上要新開 market/groupCalls，一定要先發布 Firebase 規則；這次排程沒有瀏覽器（內建瀏覽器、Claude in Chrome 都不在），規則草稿和做法寫在下方「下次接著做」 | — | 2026-12-10 |
+| mwyk0217pwau、mwyjz1cn9iqb | 讓貓咪在我頭上（規則） | 還沒發布：這次排程仍沒有瀏覽器，fx.head 規則留到下次（網站程式 #120 已上線，規則沒發布前不會送 head，其他照常） | — | 2026-12-10 |
 
 ## 下次接著做（已排優先順序）
 1. 🔐 發布「貓在頭上」規則（網站程式已在 2026-12-10 上線，只差規則）：在 `market/fx/$uid` 裡、`"kite"` 那段旁邊加
    `"head": { ".validate": "newData.isString() && newData.val().matches(/^(pudding|caicai|doctor|flash|baobao|boss)?$/)" },`
    （值是貓的代號，見 data/content.json 的 cats；以後加新貓要一起加進來）。模擬測試：set market/fx/<自己uid> = {"head":"pudding","t":…} 允許；{"head":"hack"} 拒絕。有瀏覽器的那一次盤點先做
-2. 更多角色動作（mwykcocmq88e）第 4 批（如果學生還想要）
+2. 🔐📞 群組電話（mxcx3mpt1ys5「可以和朋友一起打電話」，最多 4 人）：先發布規則，再寫網站程式。
+   - 規則草稿（加在 `market` 底下，其他不動）：
+     ```
+     "groupCalls": {
+       ".read": "auth != null",
+       "$room": {
+         "members": { "$uid": {
+           ".write": "auth != null && auth.uid == $uid",
+           ".validate": "!newData.exists() || (newData.hasChildren(['name','t']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('t').isNumber())"
+         } },
+         "invites": { "$uid": {
+           ".write": "auth != null && (auth.uid == $uid || root.child('market/groupCalls/' + $room + '/members/' + auth.uid).exists())",
+           ".validate": "!newData.exists() || (newData.child('from').val() == auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('t').isNumber())"
+         } },
+         "msgs": { "$mid": {
+           ".write": "auth != null && !data.exists() && root.child('market/groupCalls/' + $room + '/members/' + auth.uid).exists()",
+           ".validate": "newData.child('from').val() == auth.uid && newData.child('t').isNumber() && ((newData.child('x').isString() && newData.child('x').val().length <= 30) || newData.child('k').isNumber())"
+         } }
+       }
+     }
+     ```
+   - 模擬測試：members/<自己uid> = {name:'小鯉',t:1} 允許；members/<別人uid> 拒絕；msgs 由非成員寫入拒絕；x 超過 30 字拒絕。
+   - 網站做法：通話中多一顆「➕ 邀請同學」（從電話簿選，最多 4 人），房間 id＝發起人 uid＋時間；訊息沿用一對一的短句、表情、30 字打字和不適當字眼檢查；離線（onDisconnect）移除自己，最後一個人離開時清掉房間。舊版網頁看不到邀請，邀請會顯示「對方的網頁太舊」。
+3. 更多角色動作（mwykcocmq88e）第 4 批（如果學生還想要）
 
 ## ✅ 已發布的規則（風箏讓別人看到，2026-12-08 19:15；網站程式已在 #104 寫進 fx.kite、fx.stroke）
 在 `market/fx/$uid` 裡、`"seat"` 那段旁邊加一段（其他不動）：

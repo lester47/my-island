@@ -1090,3 +1090,9 @@ html[data-theme="deep"] .ws-yay { color: #9fdc9a; }
 .hub-coin { flex: none; font-size: 13px; font-weight: 800; color: var(--muted); }
 .hub-new { font-style: normal; font-size: 12px; background: #e4532c; color: #fff; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 2px; }
 .hub-sec { border-left: 6px solid #e4532c; }
+/* 🍗 廟口雞排 */
+.ck-pic { font-size: 4rem; line-height: 1; margin: 4px 0; transform: scale(var(--s, 1)); transition: transform .25s ease; }
+.ck-opt { border: 2px dashed #e0b48a; border-radius: 14px; padding: 6px 12px 10px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.ck-opt legend { font-weight: 900; color: #8e2414; padding: 0 6px; }
+.ck-opt label { display: flex; gap: 8px; align-items: center; cursor: pointer; font-size: 1rem; }
+.ck-msg { font-weight: 900; color: #b4281c; }
