@@ -1,7 +1,7 @@
 // 島上的貓：每座島一隻，會散步、坐、舔毛、睡覺；被擼的時候有 10 種反應
 import * as THREE from 'three';
-import { TAU, clamp, lerp, rng, mat, GEO } from './kit.js?v=20261209d';
-import { H } from './world.js?v=20261209d';
+import { TAU, clamp, lerp, rng, mat, GEO } from './kit.js?v=20261210a';
+import { H } from './world.js?v=20261210a';
 
 // ------------------------------------------------------------------ 反應清單
 export const REACTIONS = {
@@ -389,8 +389,9 @@ export function createCats(W, content, opts = {}) {
     cooldown(c) { return Math.max(0, Math.ceil(c.coolUntil - performance.now() / 1000)); },
     moodOf(c) { return c.mood; }, MOOD_MAX,
     // 🐱 抱到頭上：at() 回傳頭頂位置（沒有就跳下來），yaw() 回傳人面向的方向；sec 秒後自己跳下來
-    toHead(c, at, yaw, sec = 15) { if (c.baseScale == null) c.baseScale = c.M.g.scale.x; c.react = null; c.onHead = { at, yaw, until: performance.now() / 1000 + sec }; puff('heart', headPos(c), 3, .4); },
+    // who：'me'＝在自己頭上；別人的 uid＝在別人頭上（market/fx 的 head 同步過來的）
+    toHead(c, at, yaw, sec = 15, who = 'me') { if (c.baseScale == null) c.baseScale = c.M.g.scale.x; c.react = null; c.onHead = { at, yaw, who, until: performance.now() / 1000 + sec }; puff('heart', headPos(c), 3, .4); },
     offHead(c) { if (c.onHead) c.onHead.until = 0; },
-    onHeadOf: () => cats.find((c) => c.onHead) || null,
+    onHeadOf: (who = 'me') => cats.find((c) => c.onHead && c.onHead.until > 0 && (who === '*' || c.onHead.who === who)) || null,
   };
 }
