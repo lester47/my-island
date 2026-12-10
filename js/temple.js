@@ -3,8 +3,8 @@
 // 廣場後面是一座小小的土地公廟：石台基、紅磚牆、紅柱、燕尾脊屋頂、「福德祠」匾額、紅燈籠，裡面供奉土地公（福德正神），旁邊陪祀玄天上帝（上帝公）；
 // 前面有天公爐（拿香拜拜，插好的香會冒煙），旁邊有廟公。點廟或香爐打開面板：🙏 拿香拜拜、🥢 擲筊。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261210a';
-import { H } from './world.js?v=20261210a';
+import { TAU, batchStatic } from './kit.js?v=20261210b';
+import { H } from './world.js?v=20261210b';
 
 const PLAZA_R = 5.4, WK_W = 2.0;              // 廟埕半徑、木棧道寬
 const FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
@@ -229,6 +229,39 @@ export function createTemple(W, opts = {}) {
     keeper = P;
   }
 
+  // ------------------------------------------------ 🍗 廟口雞排攤（願望「可以去買雞排」：一塊 5 枚）：廟埕左前方的小推車，攤位朝廟埕中間
+  const CK = { x: -3.3, z: 1.5 };                                         // 推車在廟埕的位置（本地座標）
+  const cart = new THREE.Group(); cart.position.set(CK.x, 0, CK.z); cart.rotation.y = Math.PI / 2; base.add(cart);   // 推車正面（+z）朝廟埕中間（+x）
+  const cartRed = m('#d8402a'), cartW = m('#f4ead7'), steel = m('#b9bec4', { metalness: .6, roughness: .35 }), oil = new THREE.MeshStandardMaterial({ color: '#d9a531', emissive: '#7a4a00', emissiveIntensity: .25, roughness: .3 });
+  box(cart, cartRed, 1.7, .75, .8, 0, .62, 0);                            // 車身
+  box(cart, cartW, 1.72, .14, .82, 0, 1.02, 0);                           // 檯面
+  box(cart, cartW, 1.5, .26, .02, 0, .7, .41);                            // 車身前面的白色招牌底
+  for (const sx of [-1, 1]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(.2, .05, 6, 14), m('#333333')); wh.position.set(sx * .62, .2, .42); cart.add(wh); const wh2 = wh.clone(); wh2.position.z = -.42; cart.add(wh2); }   // 輪子
+  cyl(cart, steel, .26, .22, .22, -.45, 1.2, .05, 14); cyl(cart, oil, .23, .23, .02, -.45, 1.31, .05, 14);   // 油鍋
+  for (let i = 0; i < 3; i++) { const ck = box(cart, m('#c9822e'), .28, .04, .36, .25 + i * .22, 1.12, .12 - i * .04, 0, .2 * (i - 1), 0); ck.rotation.x = -.05; }   // 炸好的雞排（金黃色大片）
+  for (const sx of [-1, 1]) cyl(cart, steel, .03, .03, 1.3, sx * .8, 1.75, -.35, 6);   // 遮陽棚的柱子
+  const awn = new THREE.Group(); awn.position.set(0, 2.42, -.05); cart.add(awn);
+  for (let i = 0; i < 6; i++) box(awn, i % 2 ? cartW : m('#f2b632'), .3, .05, 1.1, -.75 + i * .3, 0, 0, -.12, 0, 0);   // 紅黃條紋遮陽棚
+  const ckSign = new THREE.Mesh(new THREE.PlaneGeometry(1.45, .42), new THREE.MeshStandardMaterial({ map: textTex(512, 148, (x, w, h) => { x.fillStyle = '#fff8e6'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8402a'; x.lineWidth = 10; x.strokeRect(5, 5, w - 10, h - 10); x.fillStyle = '#c0311c'; x.font = `900 76px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🍗 廟口雞排', w / 2, h * .42); x.fillStyle = '#6b3a12'; x.font = `700 34px ${FONT}`; x.fillText('一塊 5 枚', w / 2, h * .8); }) }));
+  ckSign.position.set(0, 2.15, .52); cart.add(ckSign);
+  { const back = ckSign.clone(); back.rotation.y = Math.PI; back.position.z = -.6; cart.add(back); }
+  const ckFront = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .24), new THREE.MeshStandardMaterial({ map: textTex(512, 88, (x, w, h) => { x.fillStyle = '#f4ead7'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0311c'; x.font = `900 60px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('香酥雞排', w / 2, h / 2 + 3); }) }));
+  ckFront.position.set(0, .7, .425); cart.add(ckFront);
+  let cook = null;                                                        // 老闆（站在推車後面）
+  if (opts.makePerson) {
+    const r = (() => { let i = 0; const v = [.3, .7, .15, .55, .9, .25, .6, .4]; return () => v[i++ % v.length]; })();
+    const P = opts.makePerson(r, false, { shirt: '#f2f2f2', hat: false });
+    if (P.hit) P.g.remove(P.hit);
+    P.g.position.set(0, 0, -.75); cart.add(P.g);
+    cook = P;
+  }
+  // 油鍋冒的小熱氣
+  const steam = [];
+  for (let i = 0; i < 4; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); s.position.set(-.45, 1.4, .05); cart.add(s); steam.push({ s, t: i / 4 }); }
+  const cartHit = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 1.9), new THREE.MeshBasicMaterial({ visible: false })); cartHit.position.set(0, 1.4, -.2); cart.add(cartHit);
+  // 買雞排的時候站的地方：推車正前方（面向推車）
+  const chickenSpot = () => { base.updateMatrixWorld(true); const p = base.localToWorld(new THREE.Vector3(CK.x + 1.5, 0, CK.z)), c = base.localToWorld(new THREE.Vector3(CK.x, 0, CK.z)); return { pos: p.setY(H), yaw: Math.atan2(c.x - p.x, c.z - p.z) }; };
+
   // 點選：廟、牌樓、香爐、廟公
   const pickHit = new THREE.Mesh(new THREE.BoxGeometry(BW + 1, 4.5, BD + 1.5), new THREE.MeshBasicMaterial({ visible: false })); pickHit.position.set(0, 2.2, -2.6); base.add(pickHit);
   const burnHit = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 2.4, 8), new THREE.MeshBasicMaterial({ visible: false })); burnHit.position.set(0, 1.2, 1.1); base.add(burnHit);
@@ -245,6 +278,7 @@ export function createTemple(W, opts = {}) {
       const q = toLocal(x, z);
       if (Math.abs(q.x) < BW / 2 + .2 && q.z < -2.6 + BD / 2 + .35 && q.z > -2.6 - BD / 2 - .2) return null;   // 廟（含台基、石階）
       if (Math.hypot(q.x, q.z - 1.1) < .65) return null;                                                     // 天公爐
+      if (Math.abs(q.x - CK.x) < .65 && Math.abs(q.z - CK.z) < 1.15) return null;                             // 🍗 雞排推車（含後面的老闆）
       return H;
     }
     const ua = (x - a.x) * dir.x + (z - a.z) * dir.z, va = (x - a.x) * side.x + (z - a.z) * side.z;   // 木棧道
@@ -270,15 +304,18 @@ export function createTemple(W, opts = {}) {
     for (const f of flames) f.scale.set(1, 1.8 + Math.sin(t * 13 + f.position.x * 9) * .3, 1);
     for (const L of lanterns) L.rotation.z = Math.sin(t * 1.2 + L.position.x) * .04;
     if (keeper) { const k = Math.sin(t * .8); keeper.head.rotation.y = k * .35; }
+    if (cook) cook.head.rotation.y = Math.sin(t * .6 + 1) * .3;
+    for (const p of steam) { p.t = (p.t + dt * .35) % 1; const k = p.t; p.s.position.set(-.45 + Math.sin(t + k * 8) * .06, 1.35 + k * .9, .05); const sc = .25 + k * .5; p.s.scale.set(sc, sc, 1); p.s.material.opacity = (k < .2 ? k / .2 : 1 - (k - .2) / .8) * .45; }
     const gi = n || 0;
     if (Math.abs(gi - glowN) > .01) { glowN = gi; lantM.emissiveIntensity = .15 + gi * 1.8; plaque.material.emissiveIntensity = gi * .35; }
   }
 
   return {
     pad, dir, side, base, pick, update, addIncense,
+    chickenPick: [cartHit], chickenSpot,
     // 拜拜的時候站的地方：香爐前面（面向廟）
     prayerSpot: () => { base.updateMatrixWorld(true); const p = base.localToWorld(new THREE.Vector3(0, 0, 2.0)); return { pos: p.setY(H), yaw: Math.atan2(dir.x, dir.z) }; },
     anchor: () => pad.clone().setY(H + 2),
-    avoid: [pad, pad.clone().addScaledVector(side, 3), pad.clone().addScaledVector(side, -3), pad.clone().addScaledVector(dir, 3), pad.clone().addScaledVector(dir, -3)],
+    avoid: [pad, pad.clone().addScaledVector(side, 3), pad.clone().addScaledVector(side, -3), pad.clone().addScaledVector(dir, 3), pad.clone().addScaledVector(dir, -3), (() => { base.updateMatrixWorld(true); return base.localToWorld(new THREE.Vector3(CK.x, 0, CK.z)); })()],
   };
 }
