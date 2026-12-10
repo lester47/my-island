@@ -1,10 +1,10 @@
 // 登入者：自己的人物＋頭上名牌；之後接上連線服務時，其他人也用同一套顯示（upsert / remove）
 import * as THREE from 'three';
-import { rng } from './kit.js?v=20261209d';
-import { makePerson, swimSuit, wearSkirt } from './life.js?v=20261209d';
-import { ROLES, HATS } from './roles.js?v=20261209d';
-import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261209d';
-import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261209d';
+import { rng } from './kit.js?v=20261210a';
+import { makePerson, swimSuit, wearSkirt } from './life.js?v=20261210a';
+import { ROLES, HATS } from './roles.js?v=20261210a';
+import { makeBike, poseRider, BIKE_LIFT } from './bike.js?v=20261210a';
+import { makeAcc, makePet, stepPet, poseDance, DANCE_SEC, danceKind } from './style.js?v=20261210a';
 const SPAWN = { x: 0, z: 7.4, yaw: Math.PI };
 
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -13,7 +13,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 // 登入者上衣胸前的小鯉魚 Logo（和網站左上角同一張圖）
 let LOGO_MAT = null;
 function withLogo(P) {
-  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261209d'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
+  if (!LOGO_MAT) { const tx = new THREE.TextureLoader().load('assets/brand/koi-logo.png?v=20261210a'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; LOGO_MAT = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.17, .17), LOGO_MAT);
   m.position.set(0, .76, .232); m.rotation.x = -.1;          // 上衣是上窄下寬的圓柱，貼片稍微往後仰才貼合
   P.g.add(m); P.logo = m; return P;
@@ -253,5 +253,5 @@ export function createPlayers(W, H) {
   function meVisible(v) { const p = meId && all.get(meId); if (!p) return null; const was = p.P.g.visible; p.P.g.visible = v; return was; }
   // 🪁 其他人的風箏：主程式照這份名單畫（只列出站在陸地上、有放風箏的人）
   function kiteFlyers() { const out = []; for (const p of all.values()) if (p.id !== meId && p.kite && p.kiteOk && p.P.g.visible) out.push({ id: p.id, kind: p.kite, P: p.P, yaw: p.yaw }); return out; }
-  return { kiteFlyers, setMe, me, meVisible, upsert, remove, setRide, riding, setLook, lookOf, update, myPos, spawnFor, onBoatCount, inBalloonCount, inDuckCount, setBadge, hideTag, posOf, count: () => all.size, layer };
+  return { get: (id) => all.get(id) || null, kiteFlyers, setMe, me, meVisible, upsert, remove, setRide, riding, setLook, lookOf, update, myPos, spawnFor, onBoatCount, inBalloonCount, inDuckCount, setBadge, hideTag, posOf, count: () => all.size, layer };
 }
