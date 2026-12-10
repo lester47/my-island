@@ -1,0 +1,4 @@
+window.albumPhotos = {
+  "camp": [],
+  "market": []
+};

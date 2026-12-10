@@ -1,0 +1,12 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #263c2c; background: #f4f6ea; }
+* { box-sizing: border-box; } [hidden] { display:none !important; }
+body { margin:0; } main { max-width: 58rem; margin:auto; padding:clamp(1rem,5vw,4rem); }
+nav { display:flex; gap:1rem; } nav a { display:inline-flex; align-items:center; min-height:44px; color:#355e40; }
+h1 { font-size:clamp(1.65rem,5vw,2.8rem); margin:1.4em 0 .8em; }
+#overview,#photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; }
+.book { display:grid; gap:.7rem; align-content:end; min-height:12rem; padding:1.6rem; border-radius:1rem; text-decoration:none; background:#dce9ce; color:#264934; border:1px solid #becfae; }
+.market { background:#f6e5c9; color:#673d26; border-color:#e0c8a4; }
+.book span { font-size:2.4rem; } .book strong { font-size:1.4rem; } .book small { font-size:.95rem; }
+a:focus-visible { outline:3px solid #08698a; outline-offset:3px; }
+#notice { padding:2rem; border:1px dashed #a6b39d; border-radius:1rem; background:#fffdf6; text-align:center; }
+#photos img { display:block; width:100%; height:auto; border-radius:.7rem; }
