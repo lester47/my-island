@@ -3,15 +3,35 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>露營 × 市集｜活動回顧</title>
-<link rel="stylesheet" href="album.css">
-<script defer src="photos.js"></script><script defer src="album.js"></script>
+<link rel="stylesheet" href="album.css?v=20261210-covers">
+<script defer src="photos.js"></script><script defer src="album.js?v=20261210-covers"></script>
 </head>
 <body><main>
-<nav aria-label="返回"><a href="../index.html">← 回市集</a> <a href="#" id="back" hidden>回相簿總覽</a></nav>
+<nav aria-label="返回"><a href="../index.html">← 回市集</a> <a href="#" id="back" hidden>← 回相簿總覽</a></nav>
+<header class="hero">
+<p class="eyebrow" id="eyebrow">115 鯉魚市集</p>
 <h1 tabindex="-1">露營 × 市集｜活動回顧</h1>
+<p class="lead" id="lead">點一本相簿就能看照片，不用登入、不用先玩遊戲。</p>
+</header>
 <section id="overview" aria-label="活動相簿">
-<a class="book camp" href="#camp"><span aria-hidden="true">⛺</span><strong>12/11（五）露營</strong><small>開啟相簿 →</small></a>
-<a class="book market" href="#market"><span aria-hidden="true">🏮</span><strong>12/12（六）市集</strong><small>開啟相簿 →</small></a>
+<a class="book camp" href="#camp">
+<span class="cover"><img src="covers/camp.jpg" alt="" width="1320" height="880" decoding="async"><em>插畫</em></span>
+<span class="info"><small class="date">12/11（五）</small><strong>露營</strong><span class="count" data-count="camp"></span><span class="go">開啟相簿 →</span></span>
+</a>
+<a class="book market" href="#market">
+<span class="cover"><img src="covers/market.jpg" alt="" width="1320" height="880" decoding="async"><em>插畫</em></span>
+<span class="info"><small class="date">12/12（六）</small><strong>市集</strong><span class="count" data-count="market"></span><span class="go">開啟相簿 →</span></span>
+</a>
 </section>
-<section id="album" hidden><p id="notice"></p><div id="photos"></div></section>
-</main></body></html>
+<section id="album" hidden>
+<div class="banner" id="banner"><img alt="" width="1320" height="880"><em>插畫</em></div>
+<p id="notice"></p>
+<div id="photos"></div>
+</section>
+</main>
+<dialog id="viewer" aria-label="看大圖">
+<div class="viewer-bar"><span id="viewer-pos" aria-live="polite"></span><a id="viewer-open" target="_blank" rel="noopener">開原圖</a><button type="button" id="viewer-close" aria-label="關閉">✕ 關閉</button></div>
+<img id="viewer-img" alt="">
+<div class="viewer-nav"><button type="button" id="viewer-prev">← 上一張</button><button type="button" id="viewer-next">下一張 →</button></div>
+</dialog>
+</body></html>
