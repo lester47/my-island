@@ -54,34 +54,39 @@
 | mxaf1sza9s4z | 可以去買雞排（5 個錢） | 已上線：福德祠廟埕左前方新增「🍗 廟口雞排」推車（招牌、遮陽棚、油鍋冒熱氣、老闆）；點推車或廟的面板「買雞排」→ 選原味／小辣／大辣 → 付 5 枚 → 按「咬一口」4 次吃完，可以再買；價錢在 economy.prices.chicken | #121 | 2026-12-10 |
 | mxcx3mpt1ys5 | 可以和朋友一起打電話（兩個人以上） | 評估完成、還沒做：現在的遊戲電話是一對一（market/calls/{被叫}/{打來的人}），三個人以上要新開 market/groupCalls，一定要先發布 Firebase 規則；這次排程沒有瀏覽器（內建瀏覽器、Claude in Chrome 都不在），規則草稿和做法寫在下方「下次接著做」 | — | 2026-12-10 |
 | mwyk0217pwau、mwyjz1cn9iqb | 讓貓咪在我頭上（規則） | 還沒發布：這次排程仍沒有瀏覽器，fx.head 規則留到下次（網站程式 #120 已上線，規則沒發布前不會送 head，其他照常） | — | 2026-12-10 |
+| mxcx3mpt1ys5 | 可以和朋友一起打電話（兩個人以上） | 部分完成：網站程式已寫好——電話簿每個名字旁邊可以勾「👥 群組」（2～3 位），按「👥 打群組電話」邀請，對方按「✅ 加入」，最多 4 人一起用短句、表情、打字聊天（同樣檢查不適當字眼、30 字、2.5 秒間隔），最後一個人離開時清掉房間。🔐 Firebase 規則還沒發布（這次排程沒有瀏覽器，WebFetch 讀許願牆權限逾時），沒發布前按群組電話會提示「群組電話還沒開通」，一對一電話照常 | #122 | 2026-12-11 |
+| （排程提醒） | 風箏顏色、泳姿寫進 fx | 早就上線了（#104），規則 12-08 也已發布，這次不用再做 | #104 | 2026-12-11 |
 
 ## 下次接著做（已排優先順序）
 1. 🔐 發布「貓在頭上」規則（網站程式已在 2026-12-10 上線，只差規則）：在 `market/fx/$uid` 裡、`"kite"` 那段旁邊加
    `"head": { ".validate": "newData.isString() && newData.val().matches(/^(pudding|caicai|doctor|flash|baobao|boss)?$/)" },`
    （值是貓的代號，見 data/content.json 的 cats；以後加新貓要一起加進來）。模擬測試：set market/fx/<自己uid> = {"head":"pudding","t":…} 允許；{"head":"hack"} 拒絕。有瀏覽器的那一次盤點先做
-2. 🔐📞 群組電話（mxcx3mpt1ys5「可以和朋友一起打電話」，最多 4 人）：先發布規則，再寫網站程式。
-   - 規則草稿（加在 `market` 底下，其他不動）：
+2. 🔐📞 發布「群組電話」規則（mxcx3mpt1ys5；網站程式已在 2026-12-11 上線，只差規則）。加在 `market` 底下，其他不動（比 12-10 的草稿多了：只有被邀請的人或發起人能加入、成員可以清掉房間的訊息）：
      ```
      "groupCalls": {
        ".read": "auth != null",
        "$room": {
          "members": { "$uid": {
-           ".write": "auth != null && auth.uid == $uid",
+           ".write": "auth != null && auth.uid == $uid && (!newData.exists() || data.exists() || $room.beginsWith(auth.uid + '_') || root.child('market/groupCalls/' + $room + '/invites/' + $uid).exists())",
            ".validate": "!newData.exists() || (newData.hasChildren(['name','t']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('t').isNumber())"
          } },
          "invites": { "$uid": {
            ".write": "auth != null && (auth.uid == $uid || root.child('market/groupCalls/' + $room + '/members/' + auth.uid).exists())",
            ".validate": "!newData.exists() || (newData.child('from').val() == auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('t').isNumber())"
          } },
-         "msgs": { "$mid": {
-           ".write": "auth != null && !data.exists() && root.child('market/groupCalls/' + $room + '/members/' + auth.uid).exists()",
-           ".validate": "newData.child('from').val() == auth.uid && newData.child('t').isNumber() && ((newData.child('x').isString() && newData.child('x').val().length <= 30) || newData.child('k').isNumber())"
-         } }
+         "msgs": {
+           ".write": "auth != null && !newData.exists() && root.child('market/groupCalls/' + $room + '/members/' + auth.uid).exists()",
+           "$mid": {
+             ".write": "auth != null && !data.exists() && root.child('market/groupCalls/' + $room + '/members/' + auth.uid).exists()",
+             ".validate": "newData.child('from').val() == auth.uid && newData.child('t').isNumber() && (!newData.child('n').exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16)) && ((newData.child('x').isString() && newData.child('x').val().length <= 30) || newData.child('k').isNumber())"
+           }
+         }
        }
      }
      ```
-   - 模擬測試：members/<自己uid> = {name:'小鯉',t:1} 允許；members/<別人uid> 拒絕；msgs 由非成員寫入拒絕；x 超過 30 字拒絕。
-   - 網站做法：通話中多一顆「➕ 邀請同學」（從電話簿選，最多 4 人），房間 id＝發起人 uid＋時間；訊息沿用一對一的短句、表情、30 字打字和不適當字眼檢查；離線（onDisconnect）移除自己，最後一個人離開時清掉房間。舊版網頁看不到邀請，邀請會顯示「對方的網頁太舊」。
+   - 網站寫入的資料：members/{uid}={name,t}；invites/{uid}={from,name,t}；msgs/{id}={from,n,t,k 或 x,w}；房間 id＝發起人 uid＋「_」＋時間（36 進位）。
+   - 模擬測試（set）：members/<自己uid>（房間 id 用 <自己uid>_abc）= {name:'小鯉',t:1} 允許；members/<別人uid> 拒絕；沒被邀請加入別人的房間 拒絕；msgs 由非成員寫入 拒絕；x 超過 30 字 拒絕。
+   - 發布後請老師在正式網站用 3 個帳號試一次（舊分頁要重新整理才會開始收邀請）。
 3. 更多角色動作（mwykcocmq88e）第 4 批（如果學生還想要）
 
 ## ✅ 已發布的規則（風箏讓別人看到，2026-12-08 19:15；網站程式已在 #104 寫進 fx.kite、fx.stroke）
