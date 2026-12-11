@@ -9,6 +9,8 @@ const viewerImg = document.querySelector('#viewer-img');
 let shown = [];   // 目前相簿可看大圖的照片 {href, alt}
 let current = 0;
 let opener = null;
+let published = {camp:[],market:[]};
+let galleryState = 'loading';
 
 // 只接受根層或第一層子資料夾，略過隱藏項目與可疑路徑
 function safeParts(path) {
@@ -18,14 +20,20 @@ function safeParts(path) {
   return parts;
 }
 
-function countLabel(files) {
-  if (!Array.isArray(files)) return '';
-  const n = files.filter(safeParts).length;
-  return n ? n + ' 張照片' : '照片整理中';
+function records(key) {
+  const files=window.albumPhotos?.[key];
+  const local = Array.isArray(files) ? files.flatMap(path => {
+    const parts=safeParts(path);
+    return parts ? [{href:[key,...parts].map(encodeURIComponent).join('/'),folder:parts.length===2 ? parts[0] : ''}] : [];
+  }) : [];
+  return [...local,...published[key]].sort((a,b) => a.folder.localeCompare(b.folder,'zh-Hant-TW'));
 }
 
-for (const el of document.querySelectorAll('[data-count]')) {
-  el.textContent = countLabel(window.albumPhotos?.[el.dataset.count]);
+function renderCounts() {
+  for (const el of document.querySelectorAll('[data-count]')) {
+    const n=records(el.dataset.count).length;
+    el.textContent=n ? n+' 張照片' : galleryState==='loading' ? '照片載入中' : '照片整理中';
+  }
 }
 
 function showAlbum() {
@@ -44,16 +52,12 @@ function showAlbum() {
   const banner = document.querySelector('#banner');
   banner.className = 'banner ' + key;
   banner.querySelector('img').src = 'covers/' + key + '.jpg';
-  const files = window.albumPhotos?.[key];
   const notice = document.querySelector('#notice');
-  const paths = Array.isArray(files) ? files.filter(safeParts) : [];
-  notice.hidden = paths.length > 0;
-  notice.textContent = Array.isArray(files) ? '活動照片整理中，老師整理好就會放上來。' : '相簿索引暫時無法讀取，請重新整理。';
+  const photos = records(key);
+  notice.hidden = photos.length > 0 && galleryState!=='unavailable';
+  notice.textContent = galleryState==='loading' ? '正在讀取活動相簿…' : galleryState==='unavailable' ? '暫時無法讀取最新照片，請稍後重新整理。' : '活動照片整理中，老師整理好就會放上來。';
   let previousFolder = '';
-  for (const path of paths) {
-    const parts = safeParts(path);
-    if (!parts) continue;
-    const folder = parts.length === 2 ? parts[0] : '';
+  for (const {href,folder} of photos) {
     if (folder && folder !== previousFolder) {
       const label = document.createElement('h2');
       label.textContent = folder;
@@ -63,7 +67,7 @@ function showAlbum() {
     const index = shown.length;
     const link = document.createElement('a');
     link.className = 'thumb';
-    link.href = [key, ...parts].map(encodeURIComponent).join('/');
+    link.href = href;
     const image = document.createElement('img');
     image.src = link.href;
     image.loading = 'lazy';
@@ -108,5 +112,13 @@ viewer.addEventListener('keydown', event => {
 viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
 viewer.addEventListener('close', () => { viewerImg.removeAttribute('src'); opener?.focus(); });
 
+renderCounts();
 showAlbum();
+(async () => {
+  try { published=await window.loadLiyuPublishedGallery(); galleryState='ready'; }
+  catch (_) { galleryState='unavailable'; }
+  renderCounts();
+  if (!viewer.open) showAlbum();
+  else viewer.addEventListener('close',()=>showAlbum(),{once:true});
+})();
 addEventListener('hashchange', () => { if (viewer.open) viewer.close(); showAlbum(); heading.focus(); });
