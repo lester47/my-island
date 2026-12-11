@@ -5,8 +5,8 @@
 // - 停下來時才能上下；轉動中不能下來，停好會自動讓你下來
 // - 轉動時有音樂盒的音樂（自己寫的小曲子，用 WebAudio 現場合成，不用下載音檔）
 import * as THREE from 'three';
-import { TAU, clamp } from './kit.js?v=20261210b';
-import { H } from './world.js?v=20261210b';
+import { TAU, clamp } from './kit.js?v=20261211a';
+import { H } from './world.js?v=20261211a';
 
 export const CAROUSEL_CAP = 8;
 const DOCK = 20, RUN = 45, RAMP = 6, CYCLE = DOCK + RUN;   // 停靠秒數、轉動秒數、加速／減速秒數

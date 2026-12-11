@@ -4,8 +4,8 @@
 // 搭乘：鏡頭坐進最低的那個車廂，跟著轉一整圈看風景；別人的畫面會看到你坐在車廂的長椅上（跟著自己的位置同步，不用改規則）。
 // 平台入口旁有一個 🎯 射氣球攤（小遊戲在 shoot.js）。
 import * as THREE from 'three';
-import { TAU, batchStatic } from './kit.js?v=20261210b';
-import { H } from './world.js?v=20261210b';
+import { TAU, batchStatic } from './kit.js?v=20261211a';
+import { H } from './world.js?v=20261211a';
 
 // 像真的摩天輪：每轉 1/8 圈就停下來，讓最下面（貼著平台）的那個車廂上下客，再轉到下一個車廂
 const DWELL = 7, MOVE = 7, STEP = DWELL + MOVE;  // 停幾秒（車廂在地面、門打開，走進去來得及）、轉幾秒
